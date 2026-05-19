@@ -6,7 +6,9 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface CustomerMapper extends BaseMapper<Customer> {
@@ -37,4 +39,13 @@ public interface CustomerMapper extends BaseMapper<Customer> {
             "</if>" +
             "</script>")
     List<Customer> searchByKeywordAndCreateBy(@Param("keyword") String keyword, @Param("createBy") Long createBy);
+
+    /** 合并查询：客户总数 + 本月新增（一次 SQL 替代两次 selectCount） */
+    @Select("<script>" +
+            "SELECT COUNT(*) AS total, " +
+            "COALESCE(SUM(CASE WHEN create_time >= #{startOfMonth} THEN 1 ELSE 0 END), 0) AS monthNew " +
+            "FROM customer WHERE deleted = 0 " +
+            "<if test='userId != null'>AND create_by = #{userId}</if>" +
+            "</script>")
+    Map<String, Object> countStats(@Param("userId") Long userId, @Param("startOfMonth") LocalDateTime startOfMonth);
 }

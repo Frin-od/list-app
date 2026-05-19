@@ -34,9 +34,12 @@ public class UserContext {
         return Optional.empty();
     }
 
+    /**
+     * 从 JWT role claim 判断是否为管理员（而非硬编码 username）
+     */
     public static boolean isAdmin() {
-        return getCurrentUsername()
-                .map(username -> SUPER_ADMIN_USERNAME.equals(username))
+        return getCurrentUserRole()
+                .map(role -> ROLE_ADMIN.equals(role) || SUPER_ADMIN_USERNAME.equals(role))
                 .orElse(false);
     }
 
