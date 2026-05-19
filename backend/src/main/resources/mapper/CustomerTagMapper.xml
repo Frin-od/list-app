@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.example.crm.dao.CustomerTagMapper">
+
+    <delete id="deleteByCustomerId">
+        DELETE FROM customer_tag WHERE customer_id = #{customerId}
+    </delete>
+
+    <insert id="batchInsert">
+        INSERT INTO customer_tag (customer_id, tag_id, create_time, create_by)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.customerId}, #{item.tagId}, #{item.createTime}, #{item.createBy})
+        </foreach>
+    </insert>
+
+    <insert id="insertIgnoreBatch">
+        INSERT IGNORE INTO customer_tag (customer_id, tag_id, create_time, create_by)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.customerId}, #{item.tagId}, #{item.createTime}, #{item.createBy})
+        </foreach>
+    </insert>
+    
+    <select id="selectTagIdsByCustomerId" resultType="java.lang.Long">
+        SELECT tag_id FROM customer_tag WHERE customer_id = #{customerId}
+    </select>
+
+</mapper>
