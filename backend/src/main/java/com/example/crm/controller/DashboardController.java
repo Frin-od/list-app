@@ -54,25 +54,12 @@ public class DashboardController {
 
         Map<String, Object> stats = new HashMap<>();
 
-        // ===== 客户总数（按 owner 过滤） =====
-        LambdaQueryWrapper<Customer> customerQuery = new LambdaQueryWrapper<>();
-        customerQuery.eq(Customer::getDeleted, 0);
-        if (!isAdmin && currentUserId != null) {
-            customerQuery.eq(Customer::getCreateBy, currentUserId);
-        }
-        long customerCount = customerMapper.selectCount(customerQuery);
-        stats.put("customerCount", customerCount);
-
-        // ===== 本月新增（按 owner + 本月 createTime 过滤） =====
+        // ===== 客户总数 + 本月新增（合并为 1 次 SQL 查询）=====
         LocalDateTime startOfMonth = LocalDateTime.now().with(TemporalAdjusters.firstDayOfMonth()).toLocalDate().atStartOfDay();
-        LambdaQueryWrapper<Customer> monthQuery = new LambdaQueryWrapper<>();
-        monthQuery.eq(Customer::getDeleted, 0)
-                  .ge(Customer::getCreateTime, startOfMonth);
-        if (!isAdmin && currentUserId != null) {
-            monthQuery.eq(Customer::getCreateBy, currentUserId);
-        }
-        long thisMonthNew = customerMapper.selectCount(monthQuery);
-        stats.put("thisMonthNew", thisMonthNew);
+        Long filterUserId = (!isAdmin && currentUserId != null) ? currentUserId : null;
+        Map<String, Object> customerStats = customerMapper.countStats(filterUserId, startOfMonth);
+        stats.put("customerCount", customerStats.getOrDefault("total", 0L));
+        stats.put("thisMonthNew", customerStats.getOrDefault("monthNew", 0L));
 
         // ===== 标签数量（公私分离） =====
         LambdaQueryWrapper<Tag> tagQuery = new LambdaQueryWrapper<>();
