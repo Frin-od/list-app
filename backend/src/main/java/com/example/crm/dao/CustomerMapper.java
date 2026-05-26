@@ -48,4 +48,15 @@ public interface CustomerMapper extends BaseMapper<Customer> {
             "<if test='userId != null'>AND create_by = #{userId}</if>" +
             "</script>")
     Map<String, Object> countStats(@Param("userId") Long userId, @Param("startOfMonth") LocalDateTime startOfMonth);
+
+    /** 一条 SQL 统计 VIP 客户数：JOIN 三表 + 按 owner 过滤 */
+    @Select("<script>" +
+            "SELECT COUNT(DISTINCT ct.customer_id) FROM customer_tag ct " +
+            "INNER JOIN tag t ON ct.tag_id = t.id " +
+            "INNER JOIN customer c ON ct.customer_id = c.id " +
+            "WHERE t.name LIKE CONCAT('%', 'VIP', '%') AND t.deleted = 0 " +
+            "AND c.deleted = 0 " +
+            "<if test='userId != null'>AND c.create_by = #{userId}</if>" +
+            "</script>")
+    long countVipCustomers(@Param("userId") Long userId);
 }

@@ -1,89 +1,165 @@
 <template>
-  <el-container class="layout-container">
-    <el-aside width="200px" class="sidebar" :class="{ 'mobile-open': sidebarOpen }">
-      <div class="logo">
-        <el-icon size="24"><Collection /></el-icon>
-        <span>CRM系统</span>
-      </div>
-      <el-menu
-        :default-active="$route.path"
-        router
-        background-color="#304156"
-        text-color="#bfcbd9"
-        active-text-color="#409EFF"
-        @select="handleMenuSelect"
-      >
-        <el-menu-item v-for="item in menuItems" :key="item.path" :index="item.path">
-          <el-icon>
-            <component :is="item.icon" />
-          </el-icon>
-          <span>{{ item.title }}</span>
-        </el-menu-item>
-      </el-menu>
-    </el-aside>
-    
-    <el-container class="main-container">
-      <el-header class="header">
-        <div class="header-left">
-          <el-icon class="hamburger" @click="toggleSidebar"><Fold /></el-icon>
+  <div class="layout-container">
+    <!-- Sidebar Navigation - Glass Panel -->
+    <aside class="sidebar" :class="{ 'sidebar--open': sidebarOpen }">
+      <!-- Logo -->
+      <div class="sidebar__logo">
+        <div class="logo-box">
+          <el-icon size="20"><Grid /></el-icon>
         </div>
-        <div class="header-right">
-          <el-dropdown @command="handleCommand">
-            <span class="user-info">
-              {{ userStore.userInfo?.realName || '用户' }}
-              <el-icon class="el-icon--right"><ArrowDown /></el-icon>
-            </span>
+        <div class="logo-text">
+          <span class="logo-title">CLEAR</span>
+          <span class="logo-subtitle">CRM SYSTEM</span>
+        </div>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav class="sidebar__nav">
+        <el-menu
+          :default-active="activeRoute"
+          router
+          class="sidebar-menu"
+          @select="handleMenuSelect"
+        >
+          <el-menu-item
+            v-for="item in menuItems"
+            :key="item.path"
+            :index="item.path"
+            class="sidebar-menu__item"
+          >
+            <el-icon class="sidebar-menu__icon">
+              <component :is="item.icon" />
+            </el-icon>
+            <span class="sidebar-menu__label">{{ item.title }}</span>
+          </el-menu-item>
+        </el-menu>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="sidebar__footer">
+        <div class="badge">
+          <span class="badge-dot"></span>
+          <span class="text-xs font-semibold text-upper">System Online</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Overlay -->
+    <div
+      v-if="sidebarOpen"
+      class="sidebar-overlay"
+      @click="closeSidebar"
+    ></div>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- Header - Glass Navigation Bar -->
+      <header class="header glass">
+        <!-- Mobile Menu Button -->
+        <button class="header__menu-btn" @click="toggleSidebar">
+          <el-icon size="24"><Menu /></el-icon>
+        </button>
+
+        <!-- Page Title -->
+        <div class="header__title">
+          <span class="serial-number">// {{ currentRouteName }}</span>
+        </div>
+
+        <!-- Header Right -->
+        <div class="header__right">
+          <!-- User Dropdown -->
+          <el-dropdown @command="handleCommand" trigger="click">
+            <div class="user-profile">
+              <div class="user-avatar">
+                <el-icon><UserFilled /></el-icon>
+              </div>
+              <div class="user-info">
+                <span class="user-name">{{ userStore.userInfo?.realName || 'User' }}</span>
+                <span class="user-role">{{ userStore.userInfo?.role || 'Member' }}</span>
+              </div>
+              <el-icon class="user-arrow"><ArrowDown /></el-icon>
+            </div>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="logout">退出登录</el-dropdown-item>
+                <el-dropdown-item command="logout">
+                  <el-icon><SwitchButton /></el-icon>
+                  <span>Logout</span>
+                </el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
         </div>
-      </el-header>
-      
-      <el-main class="main-content">
+      </header>
+
+      <!-- Page Content -->
+      <main class="content">
         <router-view />
-      </el-main>
-      
-      <nav class="mobile-nav">
-        <div 
-          v-for="item in menuItems" 
-          :key="item.path" 
-          class="nav-item"
-          :class="{ active: $route.path === item.path }"
+      </main>
+
+      <!-- Mobile Bottom Navigation -->
+      <nav class="mobile-nav glass">
+        <div
+          v-for="item in menuItems.slice(0, 5)"
+          :key="item.path"
+          class="mobile-nav__item"
+          :class="{ 'mobile-nav__item--active': activeRoute === item.path }"
           @click="handleNavClick(item.path)"
         >
           <el-icon><component :is="item.icon" /></el-icon>
+          <span class="mobile-nav__label">{{ item.title }}</span>
         </div>
       </nav>
-    </el-container>
-    
-    <div v-if="sidebarOpen" class="sidebar-overlay" @click="closeSidebar"></div>
-  </el-container>
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store'
 import { ElMessageBox } from 'element-plus'
-import { Collection, ArrowDown, Fold } from '@element-plus/icons-vue'
+import {
+  Grid,
+  Menu,
+  UserFilled,
+  ArrowDown,
+  SwitchButton,
+  Odometer,
+  User,
+  Collection,
+  Connection,
+  ChatDotRound,
+  Aim
+} from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const sidebarOpen = ref(false)
 
-const menuItems = computed(() => {
-  return router.getRoutes()
-    .find(r => r.name === 'Layout')
-    ?.children.map(child => ({
-      path: '/' + child.path,
-      title: child.meta?.title,
-      icon: child.meta?.icon
-    })) || []
+const activeRoute = computed(() => route.path)
+
+const currentRouteName = computed(() => {
+  const names = {
+    '/': 'Dashboard',
+    '/customers': 'Customers',
+    '/customer': 'Customer Detail',
+    '/tags': 'Tags',
+    '/graph': 'Graph',
+    '/chat': 'Chat Records',
+    '/simulation': 'Simulation'
+  }
+  return names[route.path] || route.name || 'Dashboard'
 })
+
+const menuItems = [
+  { path: '/', title: 'Dashboard', icon: Odometer },
+  { path: '/customers', title: 'Customers', icon: User },
+  { path: '/tags', title: 'Tags', icon: Collection },
+  { path: '/graph', title: 'Graph', icon: Connection },
+  { path: '/chat', title: 'Chat', icon: ChatDotRound },
+  { path: '/simulation', title: 'Simulation', icon: Aim }
+]
 
 const toggleSidebar = () => {
   sidebarOpen.value = !sidebarOpen.value
@@ -99,13 +175,14 @@ const handleMenuSelect = () => {
 
 const handleNavClick = (path) => {
   router.push(path)
+  closeSidebar()
 }
 
 const handleCommand = (command) => {
   if (command === 'logout') {
-    ElMessageBox.confirm('确定要退出登录吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+    ElMessageBox.confirm('确定要退出系统吗？', 'Logout', {
+      confirmButtonText: 'Confirm',
+      cancelButtonText: 'Cancel',
       type: 'warning'
     }).then(() => {
       userStore.logout()
@@ -116,198 +193,335 @@ const handleCommand = (command) => {
 </script>
 
 <style scoped>
+/* === Layout Container === */
 .layout-container {
-  height: 100vh;
-  overflow: hidden;
+  display: flex;
+  min-height: 100vh;
 }
 
+/* === Sidebar === */
 .sidebar {
-  background-color: #304156;
-  height: 100vh;
+  width: 260px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-right: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 1001;
+  bottom: 0;
+  z-index: 100;
   transition: transform 0.3s ease;
-  transform: translateX(-100%);
 }
 
-.sidebar.mobile-open {
-  transform: translateX(0);
-}
-
-@media (min-width: 769px) {
+@media (max-width: 768px) {
   .sidebar {
+    transform: translateX(-100%);
+  }
+  .sidebar--open {
     transform: translateX(0);
   }
 }
 
+/* === Logo === */
+.sidebar__logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.logo-box {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--theme-gradient);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-primary);
+}
+
+.logo-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.logo-title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--color-dark);
+}
+
+.logo-subtitle {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  color: var(--gray-400);
+  text-transform: uppercase;
+}
+
+/* === Navigation === */
+.sidebar__nav {
+  flex: 1;
+  padding: 16px 12px;
+  overflow-y: auto;
+}
+
+.sidebar-menu {
+  background: transparent;
+  border: none;
+}
+
+.sidebar-menu__item {
+  height: 48px;
+  margin: 4px 0;
+  padding: 0 16px !important;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-main);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--gray-600);
+  transition: var(--lab-transition);
+}
+
+.sidebar-menu__item:hover {
+  background: rgba(98, 123, 234, 0.08);
+  color: var(--theme-primary);
+}
+
+.sidebar-menu__item.is-active {
+  background: var(--theme-primary-light);
+  color: var(--theme-primary);
+}
+
+.sidebar-menu__item.is-active .sidebar-menu__icon {
+  color: var(--theme-primary);
+}
+
+.sidebar-menu__icon {
+  font-size: 18px;
+  color: var(--gray-400);
+}
+
+.sidebar-menu__label {
+  flex: 1;
+}
+
+/* === Sidebar Footer === */
+.sidebar__footer {
+  padding: 20px 24px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* === Sidebar Overlay (Mobile) === */
 .sidebar-overlay {
   display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 99;
 }
 
 @media (max-width: 768px) {
   .sidebar-overlay {
     display: block;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
-    z-index: 1000;
   }
 }
 
-.logo {
-  height: 60px;
+/* === Main Wrapper === */
+.main-wrapper {
+  flex: 1;
+  margin-left: 260px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+@media (max-width: 768px) {
+  .main-wrapper {
+    margin-left: 0;
+  }
+}
+
+/* === Header === */
+.header {
+  height: var(--nav-height);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-radius: 0;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+}
+
+.header__menu-btn {
+  display: none;
+  background: none;
+  border: none;
+  padding: 8px;
+  cursor: pointer;
+  color: var(--gray-600);
+  border-radius: var(--radius-sm);
+  transition: var(--lab-transition);
+}
+
+.header__menu-btn:hover {
+  background: var(--gray-100);
+  color: var(--theme-primary);
+}
+
+@media (max-width: 768px) {
+  .header__menu-btn {
+    display: flex;
+  }
+}
+
+.header__title {
+  flex: 1;
+}
+
+.header__title .serial-number {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-500);
+}
+
+/* === User Profile === */
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--lab-transition);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.user-profile:hover {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--theme-gradient);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  font-size: 1rem;
-  font-weight: bold;
-  border-bottom: 1px solid #1f2d3d;
+  color: white;
 }
 
-@media (min-width: 769px) {
-  .logo {
-    font-size: 1.125rem;
-  }
-}
-
-.logo .el-icon {
-  margin-right: 8px;
-}
-
-@media (min-width: 769px) {
-  .logo .el-icon {
-    margin-right: 10px;
-  }
-}
-
-.main-container {
+.user-info {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  transition: margin-left 0.3s ease;
 }
 
-@media (min-width: 769px) {
-  .main-container {
-    margin-left: 200px;
-  }
-}
-
-.header {
-  background-color: #fff;
-  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 0 12px;
-  height: 60px;
-}
-
-@media (min-width: 769px) {
-  .header {
-    padding: 0 20px;
-  }
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-}
-
-.hamburger {
-  font-size: 1.25rem;
-  cursor: pointer;
-  padding: 8px;
-  color: #606266;
-}
-
-@media (min-width: 769px) {
-  .hamburger {
+@media (max-width: 640px) {
+  .user-info {
     display: none;
   }
 }
 
-.header-right {
-  display: flex;
-  align-items: center;
+.user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-dark);
 }
 
-.user-info {
-  cursor: pointer;
-  color: #606266;
-  font-size: 0.875rem;
+.user-role {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--gray-400);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
-@media (min-width: 769px) {
-  .user-info {
-    font-size: 1rem;
-  }
+.user-arrow {
+  font-size: 14px;
+  color: var(--gray-400);
 }
 
-.main-content {
-  background-color: #f0f2f5;
-  padding: 12px;
-  overflow-y: auto;
+/* === Content === */
+.content {
   flex: 1;
-  padding-bottom: 70px;
+  padding: 24px;
+  overflow-y: auto;
 }
 
-@media (min-width: 769px) {
-  .main-content {
-    padding: 20px;
-    padding-bottom: 20px;
+@media (max-width: 768px) {
+  .content {
+    padding: 16px;
+    padding-bottom: 80px;
   }
 }
 
+/* === Mobile Bottom Navigation === */
 .mobile-nav {
   display: none;
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  background: #fff;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
-  z-index: 999;
-  flex-direction: row;
-  justify-content: space-around;
-  padding: 8px 0;
+  height: 64px;
+  padding: 0 8px;
+  z-index: 50;
+  border-radius: 0;
+  border-bottom: none;
+  border-left: none;
+  border-right: none;
 }
 
 @media (max-width: 768px) {
   .mobile-nav {
     display: flex;
+    justify-content: space-around;
+    align-items: center;
   }
 }
 
-.nav-item {
+.mobile-nav__item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 8px 16px;
+  gap: 4px;
+  padding: 8px 12px;
   cursor: pointer;
-  color: #909399;
-  min-width: 60px;
+  color: var(--gray-400);
+  border-radius: var(--radius-sm);
+  transition: var(--lab-transition);
 }
 
-.nav-item.active {
-  color: #409EFF;
+.mobile-nav__item--active {
+  color: var(--theme-primary);
 }
 
-.nav-item .el-icon {
-  font-size: 22px;
-  margin-bottom: 2px;
+.mobile-nav__item .el-icon {
+  font-size: 20px;
 }
 
-@media (max-width: 768px) {
-  .main-container {
-    padding-bottom: 0;
-  }
+.mobile-nav__label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 </style>

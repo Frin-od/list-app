@@ -1,99 +1,106 @@
 <template>
   <div class="dashboard">
-    <div class="stats-grid">
-      <div class="stat-card">
-        <el-card>
-          <div class="stat-item">
-            <div class="stat-icon" style="background: #409EFF;">
-              <el-icon><User /></el-icon>
-            </div>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.customerCount || 0 }}</div>
-              <div class="stat-label">客户总数</div>
-            </div>
-          </div>
-        </el-card>
+    <!-- Page Header -->
+    <div class="page-header">
+      <div class="page-header__title">
+        <span class="serial-number">// DASHBOARD</span>
+        <h1>System <span class="gradient-text">Overview</span></h1>
       </div>
-      
-      <div class="stat-card">
-        <el-card>
-          <div class="stat-item">
-            <div class="stat-icon" style="background: #67C23A;">
-              <el-icon><Plus /></el-icon>
-            </div>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.thisMonthNew || 0 }}</div>
-              <div class="stat-label">本月新增</div>
-            </div>
-          </div>
-        </el-card>
-      </div>
-      
-      <div class="stat-card">
-        <el-card>
-          <div class="stat-item">
-            <div class="stat-icon" style="background: #E6A23C;">
-              <el-icon><CollectionTag /></el-icon>
-            </div>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.tagCount || 0 }}</div>
-              <div class="stat-label">标签数量</div>
-            </div>
-          </div>
-        </el-card>
-      </div>
-      
-      <div class="stat-card">
-        <el-card>
-          <div class="stat-item">
-            <div class="stat-icon" style="background: #F56C6C;">
-              <el-icon><Star /></el-icon>
-            </div>
-            <div class="stat-info">
-              <div class="stat-value">{{ stats.vipCount || 0 }}</div>
-              <div class="stat-label">VIP客户</div>
-            </div>
-          </div>
-        </el-card>
+      <div class="page-header__badge badge">
+        <span class="badge-dot"></span>
+        <span class="text-xs font-semibold">Live</span>
       </div>
     </div>
-    
-    <div class="bottom-grid">
-      <div class="status-card">
-        <el-card>
-          <template #header>
-            <span>系统状态</span>
-          </template>
-          <div class="system-status">
-            <p><el-tag type="success">运行中</el-tag> 后端服务</p>
-            <p><el-tag type="success">已连接</el-tag> 数据库</p>
-            <p><el-tag type="info">未配置</el-tag> Redis缓存</p>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+      <!-- Stat Card 1 -->
+      <div class="stat-card glass-card">
+        <div class="stat-card__header">
+          <div class="icon-box icon-box--sm" style="background: var(--pastel-blue);">
+            <el-icon size="18" style="color: var(--theme-primary);"><User /></el-icon>
           </div>
-        </el-card>
+          <span class="stat-card__label">Total Customers</span>
+        </div>
+        <div class="stat-value">{{ stats.customerCount || 0 }}</div>
+        <div class="stat-card__footer">
+          <span class="badge badge--sm">All Time</span>
+        </div>
       </div>
-      
-      <div class="actions-card">
-        <el-card>
-          <template #header>
-            <span>快捷操作</span>
-          </template>
-          <div class="quick-actions">
-            <el-button type="primary" @click="$router.push('/customers')">
-              <el-icon><Plus /></el-icon> 新增客户
-            </el-button>
-            <el-button type="success" @click="$router.push('/tags')">
-              <el-icon><CollectionTag /></el-icon> 管理标签
-            </el-button>
+
+      <!-- Stat Card 2 -->
+      <div class="stat-card glass-card">
+        <div class="stat-card__header">
+          <div class="icon-box icon-box--sm" style="background: var(--pastel-mint);">
+            <el-icon size="18" style="color: var(--lab-success);"><Plus /></el-icon>
           </div>
-        </el-card>
+          <span class="stat-card__label">New This Month</span>
+        </div>
+        <div class="stat-value gradient-text">+{{ stats.thisMonthNew || 0 }}</div>
+        <div class="stat-card__footer">
+          <span class="badge badge--sm">{{ currentMonth }}</span>
+        </div>
+      </div>
+
+      <!-- Stat Card 3 -->
+      <div class="stat-card glass-card">
+        <div class="stat-card__header">
+          <div class="icon-box icon-box--sm" style="background: var(--pastel-peach);">
+            <el-icon size="18" style="color: var(--lab-warning);"><CollectionTag /></el-icon>
+          </div>
+          <span class="stat-card__label">Total Tags</span>
+        </div>
+        <div class="stat-value">{{ stats.tagCount || 0 }}</div>
+        <div class="stat-card__footer">
+          <span class="badge badge--sm">Classified</span>
+        </div>
+      </div>
+
+      <!-- Stat Card 4 -->
+      <div class="stat-card stat-card--highlight glass-card">
+        <div class="stat-card__header">
+          <div class="icon-box icon-box--sm" style="background: var(--pastel-lavender);">
+            <el-icon size="18" style="color: #9333ea;"><Star /></el-icon>
+          </div>
+          <span class="stat-card__label">VIP Customers</span>
+        </div>
+        <div class="stat-value">{{ stats.vipCount || 0 }}</div>
+        <div class="stat-card__footer">
+          <span class="badge badge--sm badge--warning">High Value</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="actions-section">
+      <h2 class="section-title">Quick Actions</h2>
+      <div class="actions-grid">
+        <button class="action-btn glass-card" @click="$router.push('/customers')">
+          <div class="action-btn__icon icon-box icon-box--lg" style="background: var(--pastel-blue);">
+            <el-icon size="24" style="color: var(--theme-primary);"><Plus /></el-icon>
+          </div>
+          <span class="action-btn__label">Add Customer</span>
+        </button>
+        <button class="action-btn glass-card" @click="$router.push('/tags')">
+          <div class="action-btn__icon icon-box icon-box--lg" style="background: var(--pastel-mint);">
+            <el-icon size="24" style="color: var(--lab-success);"><Collection /></el-icon>
+          </div>
+          <span class="action-btn__label">Manage Tags</span>
+        </button>
+        <button class="action-btn glass-card" @click="$router.push('/graph')">
+          <div class="action-btn__icon icon-box icon-box--lg" style="background: var(--pastel-peach);">
+            <el-icon size="24" style="color: var(--lab-warning);"><Connection /></el-icon>
+          </div>
+          <span class="action-btn__label">View Graph</span>
+        </button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { User, Plus, CollectionTag, Star } from '@element-plus/icons-vue'
+import { ref, computed, onMounted } from 'vue'
+import { User, Plus, CollectionTag, Star, Collection, Connection } from '@element-plus/icons-vue'
 import request from '../api/request.js'
 
 const stats = ref({
@@ -103,12 +110,17 @@ const stats = ref({
   vipCount: 0
 })
 
+const currentMonth = computed(() => {
+  const now = new Date()
+  return now.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+})
+
 const fetchStats = async () => {
   try {
     const data = await request.get('/dashboard/stats')
     stats.value = data
   } catch (error) {
-    console.error('获取统计数据失败:', error)
+    console.error('Failed to fetch stats:', error)
   }
 }
 
@@ -119,149 +131,156 @@ onMounted(() => {
 
 <style scoped>
 .dashboard {
-  padding: 12px;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
+/* Page Header */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 32px;
+}
+
+.page-header__title .serial-number {
+  font-size: 11px;
+  color: var(--gray-400);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.page-header__title h1 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--color-dark);
+}
+
+/* Stats Grid */
 .stats-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-bottom: 40px;
+}
+
+@media (max-width: 1024px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Stat Card */
+.stat-card {
+  padding: 24px;
+}
+
+.stat-card--highlight {
+  background: linear-gradient(135deg, var(--pastel-lavender) 0%, var(--pastel-blue) 100%);
+  border-color: rgba(147, 51, 234, 0.2);
+}
+
+.stat-card__header {
+  display: flex;
+  align-items: center;
   gap: 12px;
   margin-bottom: 16px;
 }
 
-@media (min-width: 480px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 1024px) {
-  .stats-grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-  }
-}
-
-.stat-card {
-  min-width: 0;
-}
-
-.stat-item {
-  display: flex;
-  align-items: center;
-}
-
-.stat-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 22px;
-  flex-shrink: 0;
-}
-
-@media (min-width: 768px) {
-  .stat-icon {
-    width: 60px;
-    height: 60px;
-    font-size: 28px;
-  }
-}
-
-.stat-info {
-  margin-left: 12px;
-  min-width: 0;
-}
-
-@media (min-width: 768px) {
-  .stat-info {
-    margin-left: 15px;
-  }
+.stat-card__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-500);
 }
 
 .stat-value {
-  font-size: 1.25rem;
-  font-weight: bold;
-  color: #303133;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-dark);
+  margin-bottom: 12px;
+  line-height: 1;
 }
 
-@media (min-width: 768px) {
-  .stat-value {
-    font-size: 1.5rem;
-  }
-}
-
-.stat-label {
-  font-size: 0.75rem;
-  color: #909399;
-  margin-top: 2px;
-  white-space: nowrap;
-}
-
-@media (min-width: 768px) {
-  .stat-label {
-    font-size: 0.875rem;
-    margin-top: 5px;
-  }
-}
-
-.bottom-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-
-@media (min-width: 768px) {
-  .bottom-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
-  }
-}
-
-.status-card,
-.actions-card {
-  min-width: 0;
-}
-
-.system-status p {
-  margin: 8px 0;
+.stat-card__footer {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.875rem;
 }
 
-@media (min-width: 768px) {
-  .system-status p {
-    margin: 10px 0;
+/* Badge Small */
+.badge--sm {
+  padding: 4px 10px;
+  font-size: 10px;
+}
+
+.badge--warning {
+  background: rgba(249, 115, 22, 0.15);
+  color: var(--lab-warning);
+  border-color: rgba(249, 115, 22, 0.2);
+}
+
+/* Actions Section */
+.actions-section {
+  margin-top: 32px;
+}
+
+.section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-dark);
+  margin-bottom: 20px;
+}
+
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 768px) {
+  .actions-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
-.quick-actions {
+@media (max-width: 480px) {
+  .actions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Action Button */
+.action-btn {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+  cursor: pointer;
+  border: none;
+  text-align: center;
+  transition: var(--lab-transition);
 }
 
-.quick-actions .el-button {
-  width: 100%;
-  min-height: 44px;
+.action-btn:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--glass-shadow-lg);
 }
 
-@media (min-width: 768px) {
-  .quick-actions {
-    flex-direction: row;
-    gap: 10px;
-  }
-  
-  .quick-actions .el-button {
-    width: auto;
-  }
+.action-btn__icon {
+  flex-shrink: 0;
+}
+
+.action-btn__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-700);
 }
 </style>

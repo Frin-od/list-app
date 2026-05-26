@@ -1,199 +1,178 @@
 <template>
   <div class="customer-list">
-    <div class="header-bar">
-      <span class="title">客户管理</span>
-      <div class="header-actions">
-        <el-input
-          v-model="searchKeyword"
-          placeholder="搜索姓名、邮箱、手机号、微信号..."
-          style="width: 300px"
-          clearable
-          @keyup.enter="handleSearch"
-        >
-          <template #prefix>
-            <el-icon><Search /></el-icon>
-          </template>
-        </el-input>
-        <el-button type="primary" @click="handleSearch">搜索</el-button>
-        <el-button @click="handleReset">重置</el-button>
-        <el-button type="success" @click="goToChat">聊天记录管理</el-button>
-        <el-button type="primary" @click="handleAdd">添加客户</el-button>
+    <!-- Page Header -->
+    <div class="page-header">
+      <div class="page-header__title">
+        <span class="serial-number">// CUSTOMERS</span>
+        <h1>Customer <span class="gradient-text">Database</span></h1>
       </div>
+      <el-button type="primary" @click="handleAdd" class="btn-primary">
+        <el-icon><Plus /></el-icon>
+        Add Customer
+      </el-button>
     </div>
 
+    <!-- Search Bar -->
+    <div class="search-bar glass-card">
+      <el-input
+        v-model="searchKeyword"
+        placeholder="Search by name, phone, email, wechat..."
+        size="large"
+        clearable
+        @keyup.enter="handleSearch"
+      >
+        <template #prefix>
+          <el-icon><Search /></el-icon>
+        </template>
+      </el-input>
+      <el-button @click="handleSearch" class="btn-default">Search</el-button>
+      <el-button @click="handleReset" class="btn-default">Reset</el-button>
+    </div>
+
+    <!-- Customer Grid -->
     <div class="customer-grid">
       <div
         v-for="customer in customerList"
         :key="customer.id"
-        class="customer-card"
-        :class="{ expanded: expandedCustomerId === customer.id }"
+        class="customer-card glass-card"
         @click="handleCardClick(customer)"
       >
-        <div class="card-main">
-          <div class="avatar-section">
-            <el-avatar :size="60" :src="customer.avatarUrl" @error="handleAvatarError">
+        <!-- Card Header -->
+        <div class="customer-card__header">
+          <div class="customer-avatar">
+            <el-avatar :size="48" :src="customer.avatarUrl" @error="handleAvatarError">
               <template #default>
-                <el-icon><User /></el-icon>
+                <el-icon size="24"><User /></el-icon>
               </template>
             </el-avatar>
-            <!-- 红绿灯指示器 -->
-            <span
-              class="traffic-light"
-              :class="getTrafficLightClass(customer.intimacyScore)"
-              :title="getTrafficLightTitle(customer.intimacyScore)"
-            >
-              {{ getTrafficLightIcon(customer.intimacyScore) }}
-            </span>
           </div>
-          <div class="info-section">
-            <div class="top-row">
-              <span class="customer-name">{{ customer.name || '未命名' }}</span>
-              <span class="wechat-id" v-if="customer.wechatId">微信: {{ customer.wechatId }}</span>
+          <div class="customer-info">
+            <div class="customer-name">{{ customer.name || 'Unnamed' }}</div>
+            <div class="customer-meta">
+              <span v-if="customer.phone">{{ customer.phone }}</span>
+              <span v-if="customer.wechatId"> | {{ customer.wechatId }}</span>
             </div>
-            <div class="tags-row" v-if="customer.tags && customer.tags.length > 0">
-              <el-tag
-                v-for="tag in customer.tags"
-                :key="tag.id"
-                :style="{ backgroundColor: tag.color, color: '#fff', borderColor: tag.color }"
-                size="small"
-              >
-                {{ tag.name }}
-              </el-tag>
-            </div>
-            <div class="tags-row" v-else>
-              <span class="no-tags">暂无标签</span>
+          </div>
+          <div class="customer-score">
+            <div class="score-circle" :class="getScoreClass(customer.intimacyScore)">
+              {{ customer.intimacyScore || '--' }}
             </div>
           </div>
         </div>
 
-        <div v-if="expandedCustomerId === customer.id" class="card-detail">
+        <!-- Tags -->
+        <div class="customer-tags">
+          <el-tag
+            v-for="tag in (customer.tags || []).slice(0, 3)"
+            :key="tag.id"
+            size="small"
+            :style="{ background: tag.color + '20', color: tag.color, borderColor: tag.color + '40' }"
+          >
+            {{ tag.name }}
+          </el-tag>
+          <el-tag v-if="!customer.tags || customer.tags.length === 0" size="small" type="info">No Tags</el-tag>
+          <span v-if="customer.tags && customer.tags.length > 3" class="more-tags">+{{ customer.tags.length - 3 }}</span>
+        </div>
+
+        <!-- Expanded Details -->
+        <div v-if="expandedCustomerId === customer.id" class="customer-card__detail">
           <el-divider />
           <div class="detail-grid">
             <div class="detail-item">
-              <span class="detail-label">姓名</span>
-              <span class="detail-value">{{ customer.name || '-' }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">手机号</span>
-              <span class="detail-value">{{ customer.phone || '-' }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">邮箱</span>
+              <span class="detail-label">Email</span>
               <span class="detail-value">{{ customer.email || '-' }}</span>
             </div>
             <div class="detail-item">
-              <span class="detail-label">来源</span>
+              <span class="detail-label">Source</span>
               <span class="detail-value">{{ customer.source || '-' }}</span>
             </div>
             <div class="detail-item">
-              <span class="detail-label">微信ID</span>
-              <span class="detail-value">{{ customer.wechatId || '-' }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">微信昵称</span>
+              <span class="detail-label">Wechat Nick</span>
               <span class="detail-value">{{ customer.wechatNickname || '-' }}</span>
             </div>
             <div class="detail-item">
-              <span class="detail-label">最后互动时间</span>
+              <span class="detail-label">Last Chat</span>
               <span class="detail-value">{{ customer.lastChatTime || '-' }}</span>
             </div>
-            <div class="detail-item full-width">
-              <span class="detail-label">标签</span>
-              <div class="detail-tags">
-                <el-tag
-                  v-for="tag in customer.tags"
-                  :key="tag.id"
-                  :style="{ backgroundColor: tag.color, color: '#fff', borderColor: tag.color }"
-                  size="small"
-                >
-                  {{ tag.name }}
-                </el-tag>
-                <span v-if="!customer.tags || customer.tags.length === 0" class="no-tags">无标签</span>
-              </div>
-            </div>
-            <div class="detail-item full-width" v-if="customer.remark">
-              <span class="detail-label">备注</span>
-              <span class="detail-value">{{ customer.remark }}</span>
-            </div>
-            <div class="detail-actions">
-              <el-button type="primary" size="small" @click="handleEdit(customer)">编辑</el-button>
-              <el-button type="warning" size="small" @click="handleSopCoupon(customer)" :loading="sopLoading && sopCustomerId === customer.id">执行 SOP - 发券</el-button>
-              <el-button type="danger" size="small" @click="handleDelete(customer)">删除</el-button>
-            </div>
+          </div>
+          <div class="detail-remark" v-if="customer.remark">
+            <span class="detail-label">Remark</span>
+            <p>{{ customer.remark }}</p>
+          </div>
+          <div class="customer-actions">
+            <el-button size="small" type="primary" @click.stop="handleEdit(customer)">Edit</el-button>
+            <el-button size="small" type="warning" @click.stop="handleSopCoupon(customer)" :loading="sopLoading && sopCustomerId === customer.id">SOP</el-button>
+            <el-button size="small" type="danger" @click.stop="handleDelete(customer)">Delete</el-button>
           </div>
         </div>
       </div>
 
-      <div v-if="customerList.length === 0" class="empty-state">
-        <el-empty description="暂无客户数据" />
+      <!-- Empty State -->
+      <div v-if="customerList.length === 0" class="empty-state glass-card">
+        <div class="icon-box icon-box--xl" style="background: var(--pastel-blue); margin: 0 auto 16px;">
+          <el-icon size="32" style="color: var(--theme-primary);"><User /></el-icon>
+        </div>
+        <p class="empty-title">No customers found</p>
+        <p class="empty-text">Try adjusting your search or add a new customer</p>
       </div>
     </div>
 
-    <el-dialog v-model="editDialogVisible" :title="isAdd ? '添加客户' : '编辑客户'" width="600px">
-      <el-form :model="editForm" label-width="120px">
-        <el-form-item label="姓名">
-          <el-input v-model="editForm.name" placeholder="请输入姓名" />
+    <!-- Edit Dialog -->
+    <el-dialog v-model="editDialogVisible" :title="isAdd ? 'Add Customer' : 'Edit Customer'" width="500px" class="glass-dialog">
+      <el-form :model="editForm" label-position="top">
+        <el-form-item label="Name">
+          <el-input v-model="editForm.name" placeholder="Customer name" />
         </el-form-item>
-        <el-form-item label="手机号">
-          <el-input v-model="editForm.phone" placeholder="请输入手机号" />
+        <el-form-item label="Phone">
+          <el-input v-model="editForm.phone" placeholder="Phone number" />
         </el-form-item>
-        <el-form-item label="邮箱">
-          <el-input v-model="editForm.email" placeholder="请输入邮箱" />
+        <el-form-item label="Email">
+          <el-input v-model="editForm.email" placeholder="Email address" />
         </el-form-item>
-        <el-form-item label="来源">
-          <el-input v-model="editForm.source" placeholder="请输入来源" />
+        <el-form-item label="Source">
+          <el-input v-model="editForm.source" placeholder="Customer source" />
         </el-form-item>
-        <el-form-item label="微信ID">
-          <el-input v-model="editForm.wechatId" placeholder="请输入微信ID" />
+        <el-form-item label="Wechat ID">
+          <el-input v-model="editForm.wechatId" placeholder="Wechat ID" />
         </el-form-item>
-        <el-form-item label="微信昵称">
-          <el-input v-model="editForm.wechatNickname" placeholder="请输入微信昵称" />
+        <el-form-item label="Wechat Nickname">
+          <el-input v-model="editForm.wechatNickname" placeholder="Wechat nickname" />
         </el-form-item>
-        <el-form-item label="头像URL">
-          <el-input v-model="editForm.avatarUrl" placeholder="请输入头像URL" />
+        <el-form-item label="Avatar URL">
+          <el-input v-model="editForm.avatarUrl" placeholder="Avatar image URL" />
         </el-form-item>
-        <el-form-item label="最后互动时间">
-          <el-date-picker v-model="editForm.lastContactTime" type="datetime" placeholder="请选择最后互动时间" style="width: 100%" />
+        <el-form-item label="Last Contact">
+          <el-date-picker v-model="editForm.lastContactTime" type="datetime" placeholder="Select date and time" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="editForm.remark" type="textarea" placeholder="请输入备注" :rows="3" />
+        <el-form-item label="Remark">
+          <el-input v-model="editForm.remark" type="textarea" placeholder="Additional notes" :rows="3" />
         </el-form-item>
-        <el-form-item label="标签">
-          <el-select v-model="editForm.tagIds" multiple placeholder="请选择标签" style="width: 100%">
+        <el-form-item label="Tags">
+          <el-select v-model="editForm.tagIds" multiple placeholder="Select tags" style="width: 100%">
             <el-option v-for="tag in tagList" :key="tag.id" :label="tag.name" :value="tag.id" />
           </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="editDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="submitEdit">确定</el-button>
-        </span>
+        <el-button @click="editDialogVisible = false">Cancel</el-button>
+        <el-button type="primary" @click="submitEdit">Confirm</el-button>
       </template>
     </el-dialog>
 
-    <!-- SOP 执行进度对话框 -->
-    <el-dialog v-model="sopDialogVisible" title="SOP 执行进度" width="500px" :close-on-click-modal="false">
-      <div v-if="sopSteps.length > 0" class="sop-progress">
+    <!-- SOP Dialog -->
+    <el-dialog v-model="sopDialogVisible" title="SOP Execution" width="500px" class="glass-dialog">
+      <div v-if="sopSteps.length > 0" class="sop-steps">
         <el-steps :active="sopSteps.length" direction="vertical" finish-status="success">
-          <el-step
-            v-for="(step, index) in sopSteps"
-            :key="index"
-            :title="step.stepName || step.step"
-            :description="step.message"
-          />
+          <el-step v-for="(step, index) in sopSteps" :key="index" :title="step.stepName || step.step" :description="step.message" />
         </el-steps>
       </div>
       <div v-if="sopResult && sopResult.qrCodeUrl" class="sop-result">
         <el-divider />
-        <div class="sop-qrcode">
-          <img :src="sopResult.qrCodeUrl" alt="优惠券二维码" style="width: 150px; height: 150px;" />
-          <span class="sop-qrcode-label">模拟优惠券二维码</span>
-        </div>
-        <p class="sop-duration">总耗时：{{ sopResult.totalDuration }}ms</p>
+        <img :src="sopResult.qrCodeUrl" alt="Coupon QR" style="width: 150px; height: 150px; display: block; margin: 0 auto; border-radius: var(--radius-sm);" />
+        <p class="text-center text-sm text-muted" style="margin-top: 12px;">Duration: {{ sopResult.totalDuration }}ms</p>
       </div>
       <template #footer>
-        <el-button type="primary" @click="sopDialogVisible = false" :disabled="sopLoading">关闭</el-button>
+        <el-button @click="sopDialogVisible = false" :disabled="sopLoading">Close</el-button>
       </template>
     </el-dialog>
   </div>
@@ -202,13 +181,10 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { User, Search } from '@element-plus/icons-vue'
-import { useRouter } from 'vue-router'
+import { User, Search, Plus } from '@element-plus/icons-vue'
 import { getCustomerList, searchCustomers, getCustomerTags, addCustomer, updateCustomer, deleteCustomer, getCustomerById } from '../api/customer.js'
 import { getTagList } from '../api/tag.js'
 import { executeSopCoupon } from '../api/sop.js'
-
-const router = useRouter()
 
 const customerList = ref([])
 const tagList = ref([])
@@ -217,20 +193,12 @@ const expandedCustomerId = ref(null)
 const editDialogVisible = ref(false)
 const isAdd = ref(false)
 const editForm = ref({
-  id: null,
-  name: '',
-  phone: '',
-  email: '',
-  source: '',
-  wechatId: '',
-  wechatNickname: '',
-  avatarUrl: '',
-  lastContactTime: null,
-  remark: '',
-  tagIds: []
+  id: null, name: '', phone: '', email: '', source: '',
+  wechatId: '', wechatNickname: '', avatarUrl: '',
+  lastContactTime: null, remark: '', tagIds: []
 })
 
-// SOP 发券
+// SOP
 const sopDialogVisible = ref(false)
 const sopLoading = ref(false)
 const sopCustomerId = ref(null)
@@ -249,37 +217,23 @@ const fetchCustomers = async () => {
       try {
         const tagIds = await getCustomerTags(customer.id)
         customer.tags = tagList.value.filter(tag => tagIds.includes(tag.id))
-      } catch (error) {
+      } catch {
         customer.tags = []
       }
     }
     customerList.value = data
   } catch (error) {
-    console.error('获取客户列表失败:', error)
+    console.error('Failed to fetch customers:', error)
   }
 }
 
-// ===== 红绿灯风控 =====
-const getTrafficLightIcon = (score) => {
-  if (score === null || score === undefined) return '⚪'
-  if (score >= 70) return '🟢'
-  if (score >= 40) return '🟡'
-  return '🔴'
+const getScoreClass = (score) => {
+  if (score === null || score === undefined) return 'score--gray'
+  if (score >= 70) return 'score--green'
+  if (score >= 40) return 'score--yellow'
+  return 'score--red'
 }
 
-const getTrafficLightClass = (score) => {
-  if (score === null || score === undefined) return 'gray'
-  if (score >= 70) return 'green'
-  if (score >= 40) return 'yellow'
-  return 'red'
-}
-
-const getTrafficLightTitle = (score) => {
-  if (score === null || score === undefined) return '亲密值：未计算'
-  return `亲密值：${score}/100`
-}
-
-// ===== SOP 发券 =====
 const handleSopCoupon = async (customer) => {
   sopLoading.value = true
   sopCustomerId.value = customer.id
@@ -291,9 +245,9 @@ const handleSopCoupon = async (customer) => {
     const result = await executeSopCoupon(customer.id)
     sopResult.value = result
     sopSteps.value = result.steps || []
-    ElMessage.success('SOP 执行完成')
+    ElMessage.success('SOP executed successfully')
   } catch (error) {
-    ElMessage.error('SOP 执行失败')
+    ElMessage.error('SOP execution failed')
     sopDialogVisible.value = false
   } finally {
     sopLoading.value = false
@@ -301,46 +255,28 @@ const handleSopCoupon = async (customer) => {
   }
 }
 
-const handleSearch = () => {
-  fetchCustomers()
-}
-
-const handleReset = () => {
-  searchKeyword.value = ''
-  fetchCustomers()
-}
+const handleSearch = () => fetchCustomers()
+const handleReset = () => { searchKeyword.value = ''; fetchCustomers() }
 
 const fetchTags = async () => {
   try {
     const data = await getTagList()
     tagList.value = data
   } catch (error) {
-    console.error('获取标签列表失败:', error)
+    console.error('Failed to fetch tags:', error)
   }
 }
 
 const handleCardClick = (customer) => {
-  if (expandedCustomerId.value === customer.id) {
-    expandedCustomerId.value = null
-  } else {
-    expandedCustomerId.value = customer.id
-  }
+  expandedCustomerId.value = expandedCustomerId.value === customer.id ? null : customer.id
 }
 
 const handleAdd = () => {
   isAdd.value = true
   editForm.value = {
-    id: null,
-    name: '',
-    phone: '',
-    email: '',
-    source: '',
-    wechatId: '',
-    wechatNickname: '',
-    avatarUrl: '',
-    lastContactTime: null,
-    remark: '',
-    tagIds: []
+    id: null, name: '', phone: '', email: '', source: '',
+    wechatId: '', wechatNickname: '', avatarUrl: '',
+    lastContactTime: null, remark: '', tagIds: []
   }
   editDialogVisible.value = true
 }
@@ -350,72 +286,48 @@ const handleEdit = async (customer) => {
   try {
     const data = await getCustomerById(customer.id)
     const tagIds = await getCustomerTags(customer.id)
-    editForm.value = {
-      ...data,
-      tagIds: tagIds
-    }
+    editForm.value = { ...data, tagIds: tagIds }
     editDialogVisible.value = true
   } catch (error) {
-    console.error('获取客户信息失败:', error)
-    ElMessage.error('获取客户信息失败')
+    ElMessage.error('Failed to load customer data')
   }
 }
 
 const submitEdit = async () => {
   try {
-    let customerId
     if (isAdd.value) {
       await addCustomer(editForm.value)
-      const customers = await getCustomerList()
-      const newCustomer = customers[customers.length - 1]
-      customerId = newCustomer.id
-      ElMessage.success('添加客户成功')
+      ElMessage.success('Customer added')
     } else {
       await updateCustomer(editForm.value)
-      customerId = editForm.value.id
-      ElMessage.success('编辑客户成功')
+      ElMessage.success('Customer updated')
     }
-
-    if (editForm.value.tagIds && editForm.value.tagIds.length > 0) {
-      await fetchCustomers()
-    }
-
     editDialogVisible.value = false
     await fetchCustomers()
   } catch (error) {
-    console.error(isAdd.value ? '添加客户失败:' : '编辑客户失败:', error)
-    ElMessage.error(isAdd.value ? '添加客户失败' : '编辑客户失败')
+    ElMessage.error(isAdd.value ? 'Failed to add customer' : 'Failed to update customer')
   }
 }
 
 const handleDelete = async (customer) => {
   try {
-    await ElMessageBox.confirm(`确定要删除客户 ${customer.name} 吗？`, '删除确认', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+    await ElMessageBox.confirm(`Delete customer "${customer.name}"?`, 'Confirm Delete', {
+      confirmButtonText: 'Delete',
+      cancelButtonText: 'Cancel',
       type: 'warning'
     })
     await deleteCustomer(customer.id)
-    ElMessage.success('删除客户成功')
-    if (expandedCustomerId.value === customer.id) {
-      expandedCustomerId.value = null
-    }
+    ElMessage.success('Customer deleted')
+    if (expandedCustomerId.value === customer.id) expandedCustomerId.value = null
     await fetchCustomers()
   } catch (error) {
     if (error !== 'cancel') {
-      console.error('删除客户失败:', error)
-      ElMessage.error('删除客户失败')
+      ElMessage.error('Failed to delete customer')
     }
   }
 }
 
-const goToChat = () => {
-  router.push('/chat')
-}
-
-const handleAvatarError = (event) => {
-  event.target.src = ''
-}
+const handleAvatarError = (event) => { event.target.src = '' }
 
 onMounted(() => {
   fetchCustomers()
@@ -425,207 +337,155 @@ onMounted(() => {
 
 <style scoped>
 .customer-list {
-  padding: 12px;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
-.header-bar {
+/* Page Header */
+.page-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-  padding: 12px 16px;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  flex-wrap: wrap;
-  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 24px;
 }
 
-.title {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #303133;
+.page-header__title .serial-number {
+  font-size: 11px;
+  color: var(--gray-400);
+  display: block;
+  margin-bottom: 4px;
 }
 
-.header-actions {
+.page-header__title h1 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--color-dark);
+}
+
+/* Search Bar */
+.search-bar {
   display: flex;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 24px;
   flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  width: 100%;
 }
 
-.header-actions .el-input {
+.search-bar :deep(.el-input) {
   flex: 1;
   min-width: 200px;
-  order: 1;
 }
 
-.header-actions .el-button:first-of-type {
-  order: 2;
-}
-
-.header-actions .el-button:nth-of-type(2) {
-  order: 3;
-}
-
+/* Customer Grid */
 .customer-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
 }
 
-@media (min-width: 768px) {
-  .customer-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 1200px) {
-  .customer-grid {
-    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-  }
-}
-
+/* Customer Card */
 .customer-card {
-  background: #fff;
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  transition: all 0.3s ease;
+  padding: 20px;
   cursor: pointer;
-  min-height: 100px;
-}
-
-@media (min-width: 768px) {
-  .customer-card {
-    padding: 20px;
-    min-height: 120px;
-  }
+  transition: var(--lab-transition);
 }
 
 .customer-card:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
   transform: translateY(-2px);
 }
 
-.customer-card.expanded {
-  grid-column: 1 / -1;
-}
-
-.card-main {
+.customer-card__header {
   display: flex;
-  gap: 12px;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 14px;
 }
 
-@media (min-width: 768px) {
-  .card-main {
-    gap: 16px;
-  }
+.customer-avatar :deep(.el-avatar) {
+  border: 2px solid var(--gray-200);
+  background: var(--gray-100);
 }
 
-.avatar-section {
-  flex-shrink: 0;
-  position: relative;
-}
-
-.traffic-light {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  font-size: 18px;
-  line-height: 1;
-  z-index: 1;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
-}
-
-.info-section {
+.customer-info {
   flex: 1;
   min-width: 0;
 }
 
-.top-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-@media (min-width: 768px) {
-  .top-row {
-    margin-bottom: 12px;
-  }
-}
-
 .customer-name {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #303133;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-dark);
+  margin-bottom: 4px;
 }
 
-@media (min-width: 768px) {
-  .customer-name {
-    font-size: 1.125rem;
-  }
+.customer-meta {
+  font-size: 12px;
+  color: var(--gray-500);
 }
 
-.wechat-id {
-  font-size: 0.75rem;
-  color: #606266;
+.customer-score {
   flex-shrink: 0;
 }
 
-@media (min-width: 768px) {
-  .wechat-id {
-    font-size: 0.875rem;
-    margin-left: 12px;
-  }
+.score-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: var(--font-mono);
 }
 
-.tags-row {
+.score--green {
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--lab-success);
+  border: 2px solid var(--lab-success);
+}
+
+.score--yellow {
+  background: rgba(249, 115, 22, 0.15);
+  color: var(--lab-warning);
+  border: 2px solid var(--lab-warning);
+}
+
+.score--red {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--lab-danger);
+  border: 2px solid var(--lab-danger);
+}
+
+.score--gray {
+  background: var(--gray-100);
+  color: var(--gray-400);
+  border: 2px solid var(--gray-300);
+}
+
+.customer-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
 }
 
-.no-tags {
-  color: #c0c4cc;
-  font-size: 0.75rem;
+.more-tags {
+  font-size: 11px;
+  color: var(--gray-400);
+  font-weight: 500;
 }
 
-@media (min-width: 768px) {
-  .no-tags {
-    font-size: 0.875rem;
-  }
-}
-
-.card-detail {
-  margin-top: 12px;
-}
-
-@media (min-width: 768px) {
-  .card-detail {
-    margin-top: 16px;
-  }
+.customer-card__detail {
+  margin-top: 16px;
 }
 
 .detail-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-@media (min-width: 768px) {
-  .detail-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-  }
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
 .detail-item {
@@ -634,127 +494,105 @@ onMounted(() => {
   gap: 2px;
 }
 
-@media (min-width: 768px) {
-  .detail-item {
-    gap: 4px;
-  }
-}
-
-.detail-item.full-width {
-  grid-column: 1 / -1;
-}
-
 .detail-label {
-  font-size: 0.6875rem;
-  color: #909399;
-}
-
-@media (min-width: 768px) {
-  .detail-label {
-    font-size: 0.75rem;
-  }
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--gray-400);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .detail-value {
-  font-size: 0.8125rem;
-  color: #303133;
+  font-size: 13px;
+  color: var(--gray-700);
+  font-weight: 500;
 }
 
-@media (min-width: 768px) {
-  .detail-value {
-    font-size: 0.875rem;
-  }
+.detail-remark {
+  margin-bottom: 16px;
 }
 
-.detail-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.detail-remark p {
+  font-size: 13px;
+  color: var(--gray-600);
+  margin-top: 4px;
+  line-height: 1.5;
 }
 
-.detail-actions {
-  grid-column: 1 / -1;
+.customer-actions {
   display: flex;
   gap: 8px;
-  margin-top: 8px;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--gray-100);
 }
 
-@media (min-width: 768px) {
-  .detail-actions {
-    padding-top: 16px;
-  }
-}
-
-.detail-actions .el-button {
-  min-height: 44px;
-  flex: 1;
-  font-size: 0.875rem;
-}
-
+/* Empty State */
 .empty-state {
   grid-column: 1 / -1;
-  padding: 60px 0;
   text-align: center;
+  padding: 60px 20px;
 }
 
-.dialog-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+.empty-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gray-700);
+  margin-bottom: 8px;
 }
 
-@media (max-width: 480px) {
-  .header-bar {
-    padding: 12px;
-  }
-
-  .header-actions {
-    flex-direction: column;
-  }
-
-  .header-actions .el-input {
-    width: 100% !important;
-    order: 0;
-  }
-
-  .header-actions .el-button {
-    width: 100%;
-    order: 1;
-  }
-
-  .detail-actions .el-button {
-    padding: 12px 8px;
-  }
-}
-
-/* SOP 进度对话框 */
-.sop-progress {
-  padding: 12px 0;
-}
-
-.sop-result {
-  text-align: center;
-}
-
-.sop-qrcode {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin: 16px 0;
-}
-
-.sop-qrcode-label {
+.empty-text {
   font-size: 13px;
-  color: #909399;
+  color: var(--gray-500);
 }
 
-.sop-duration {
-  text-align: right;
-  font-size: 13px;
-  color: #909399;
-  margin: 8px 0 0;
+/* Buttons */
+.btn-primary {
+  background: var(--theme-gradient);
+  border: none;
+  box-shadow: var(--shadow-primary);
+}
+
+.btn-primary:hover {
+  background: var(--theme-gradient-hover);
+}
+
+.btn-default {
+  background: var(--glass-bg-light);
+  border: 1px solid var(--gray-200);
+  color: var(--gray-700);
+}
+
+.btn-default:hover {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: var(--gray-300);
+  color: var(--color-dark);
+}
+
+/* Glass Dialog */
+.glass-dialog :deep(.el-dialog) {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur-lg);
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+}
+
+.glass-dialog :deep(.el-dialog__header) {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  padding: 24px 28px;
+  background: transparent;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.glass-dialog :deep(.el-dialog__body) {
+  padding: 28px;
+}
+
+.glass-dialog :deep(.el-dialog__footer) {
+  padding: 20px 28px;
+  border-top: 1px solid rgba(0, 0, 0, 0.04);
+  background: transparent;
 }
 </style>

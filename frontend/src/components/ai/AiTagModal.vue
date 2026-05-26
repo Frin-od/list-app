@@ -1,91 +1,90 @@
 <template>
   <el-dialog
     :model-value="visible"
-    title="AI 智能打标结果"
-    width="540px"
+    title="AI Tagging Results"
+    width="500px"
     :close-on-click-modal="false"
     @close="handleCancel"
+    class="glass-dialog"
   >
-    <!-- 分析理由 -->
+    <!-- Analysis Reason -->
     <div v-if="reason" class="reason-section">
+      <div class="section-label">// ANALYSIS_REASON</div>
       <el-alert :title="reason" type="info" :closable="false" show-icon />
     </div>
 
-    <!-- Defect #3: 语义冲突警告 -->
+    <!-- Conflict Warnings -->
     <div v-if="conflictWarnings.length > 0" class="conflict-section">
+      <div class="section-label">// SEMANTIC_CONFLICT_WARNING</div>
       <el-alert
-        title="标签语义重复提示"
+        title="Tag Semantic Duplication Detected"
         type="warning"
         :closable="false"
         show-icon
       >
         <template #default>
           <p v-for="(w, i) in conflictWarnings" :key="i" class="conflict-item">
-            「{{ w.newTag }}」与现有标签「{{ w.existingTag }}」含义相似，建议只保留一个
+            「{{ w.newTag }}」conflicts with「{{ w.existingTag }}」- consider keeping one
           </p>
         </template>
       </el-alert>
     </div>
 
-    <!-- 区域 A：现有标签 -->
-    <div class="tag-section">
+    <!-- Section A: Existing Tags -->
+    <div class="tag-section tag-section--existing">
       <div class="section-header">
-        <span class="section-title">A - 匹配现有标签</span>
-        <el-tag type="primary" size="small" effect="plain">库中已有</el-tag>
+        <span class="section-title">SECTION A - Existing Tags</span>
+        <span class="section-badge section-badge--info">In Database</span>
       </div>
-      <el-checkbox-group v-model="selectedExisting" class="tag-checkbox-group">
-        <div class="tag-checkbox-wrapper">
+      <el-checkbox-group v-model="selectedExisting" class="checkbox-group">
+        <div class="checkbox-wrapper">
           <el-checkbox
             v-for="tag in existingTags"
             :key="tag"
             :label="tag"
-            class="tag-checkbox"
+            class="checkbox-item"
           >
-            <el-tag type="primary" effect="plain" size="large" class="tag-name">
-              {{ tag }}
-            </el-tag>
+            <span class="tag-preview tag-preview--outline">{{ tag }}</span>
           </el-checkbox>
         </div>
       </el-checkbox-group>
-      <div v-if="existingTags.length === 0" class="empty-hint">AI 未匹配到现有标签</div>
+      <div v-if="existingTags.length === 0" class="empty-hint">No existing tags matched</div>
     </div>
 
-    <!-- 区域 B：新发现标签 -->
-    <div class="tag-section new-tag-section">
+    <!-- Section B: New Tags -->
+    <div class="tag-section tag-section--new">
       <div class="section-header">
-        <span class="section-title">B - 新发现标签</span>
-        <el-tag type="warning" size="small" effect="dark">库中不存在 · 将自动创建</el-tag>
+        <span class="section-title">SECTION B - New Tags</span>
+        <span class="section-badge section-badge--warning">Auto-Create</span>
       </div>
-      <el-checkbox-group v-model="selectedNew" class="tag-checkbox-group">
-        <div class="tag-checkbox-wrapper">
+      <el-checkbox-group v-model="selectedNew" class="checkbox-group">
+        <div class="checkbox-wrapper">
           <el-checkbox
             v-for="tag in newTags"
             :key="tag"
             :label="tag"
-            class="tag-checkbox"
+            class="checkbox-item"
           >
-            <el-tag type="warning" effect="dark" size="large" class="tag-name">
-              {{ tag }}
-            </el-tag>
+            <span class="tag-preview tag-preview--filled">{{ tag }}</span>
           </el-checkbox>
         </div>
       </el-checkbox-group>
-      <div v-if="newTags.length === 0" class="empty-hint">AI 未发现需要创建的新标签</div>
+      <div v-if="newTags.length === 0" class="empty-hint">No new tags detected</div>
     </div>
 
-    <!-- 底部提示 -->
+    <!-- Footer Hint -->
     <div class="footer-hint">
       <el-icon><InfoFilled /></el-icon>
-      <span>勾选的标签将被保存到客户资料中，新标签将自动添加到标签库</span>
+      <span>Selected tags will be saved. New tags will be auto-created.</span>
     </div>
 
     <template #footer>
-      <span class="dialog-footer">
-        <el-button @click="handleCancel" :disabled="submitting">取消</el-button>
-        <el-button type="primary" @click="handleConfirm" :loading="submitting">
-          确认保存 ({{ selectedCount }})
+      <div class="dialog-footer">
+        <el-button @click="handleCancel" :disabled="submitting" class="btn-default">Cancel</el-button>
+        <el-button type="primary" @click="handleConfirm" :loading="submitting" class="btn-primary">
+          Confirm Save ({{ selectedCount }})
         </el-button>
-      </span>
+      </div>
     </template>
   </el-dialog>
 </template>
@@ -114,7 +113,7 @@ const existingTags = ref([]);
 const newTags = ref([]);
 const reason = ref('');
 
-// Defect #3: 语义冲突列表
+// Semantic conflict list
 const conflictWarnings = ref([]);
 
 watch(() => props.suggestion, (val) => {
@@ -133,20 +132,20 @@ watch(() => props.suggestion, (val) => {
     existingTags.value = data.existing || [];
     newTags.value = data.new || [];
     reason.value = val.reason || data.reason || '';
-    // 默认全选
+    // Default: select all
     selectedExisting.value = [...existingTags.value];
     selectedNew.value = [...newTags.value];
   } catch (e) {
-    console.error('解析建议标签失败:', e);
+    console.error('Failed to parse suggestion:', e);
   }
 
-  // Defect #3: 检测跨区语义重复
+  // Detect cross-region semantic conflicts
   conflictWarnings.value = detectCrossConflicts(existingTags.value, newTags.value);
 }, { immediate: true });
 
 const selectedCount = computed(() => selectedExisting.value.length + selectedNew.value.length);
 
-// Defect #3: 前端侧边语义冲突检测
+// Semantic conflict detection
 function normalizeTag(name) {
   return name.trim()
     .toLowerCase()
@@ -170,17 +169,17 @@ function detectCrossConflicts(existing, newTagsList) {
       const normExisting = normalizedExisting[i];
       if (!normExisting) continue;
 
-      // 精确匹配
+      // Exact match
       if (normNew === normExisting) {
         warnings.push({ newTag, existingTag: existing[i] });
         break;
       }
-      // 包含关系
+      // Contains relationship
       if (normExisting.includes(normNew) || normNew.includes(normExisting)) {
         warnings.push({ newTag, existingTag: existing[i] });
         break;
       }
-      // 字符集合相似度 (Jaccard)
+      // Character similarity (Jaccard)
       const charsA = new Set(normNew.split(''));
       const charsB = new Set(normExisting.split(''));
       const intersection = new Set([...charsA].filter(c => charsB.has(c)));
@@ -197,7 +196,7 @@ function detectCrossConflicts(existing, newTagsList) {
 
 const handleConfirm = async () => {
   if (selectedCount.value === 0) {
-    ElMessage.warning('请至少选择一个标签');
+    ElMessage.warning('Select at least one tag');
     return;
   }
 
@@ -210,15 +209,14 @@ const handleConfirm = async () => {
       newTagNames: selectedNew.value
     };
     await confirmSuggestion(data);
-    ElMessage.success('标签保存成功，新标签已自动创建并关联到客户');
+    ElMessage.success('Tags saved successfully');
     emit('saved');
   } catch (error) {
-    // Defect #8: 展示后端返回的具体错误信息
-    const msg = error.message || '未知错误';
-    if (msg.includes('语义重复')) {
+    const msg = error.message || 'Unknown error';
+    if (msg.includes('SEMANTIC')) {
       ElMessage.warning(msg);
     } else {
-      ElMessage.error('保存失败: ' + msg);
+      ElMessage.error('Save failed: ' + msg);
     }
   } finally {
     submitting.value = false;
@@ -231,100 +229,208 @@ const handleCancel = () => {
 </script>
 
 <style scoped>
+/* Section Label */
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--gray-400);
+  letter-spacing: 0.1em;
+  margin-bottom: 8px;
+}
+
+/* Reason Section */
 .reason-section {
   margin-bottom: 16px;
 }
 
-/* Defect #3: 冲突提示样式 */
+/* Conflict Section */
 .conflict-section {
   margin-bottom: 16px;
 }
 
 .conflict-item {
   margin: 4px 0;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.5;
+  font-family: var(--font-main);
 }
 
+/* Tag Section */
 .tag-section {
   margin-bottom: 20px;
   padding: 16px;
-  background-color: #fafafa;
-  border-radius: 8px;
-  border: 1px solid #ebeef5;
+  border-radius: var(--radius-md);
 }
 
-.new-tag-section {
-  background-color: #fdf6ec;
-  border-color: #faecd8;
+.tag-section--existing {
+  background: var(--pastel-blue);
+  border: 1px solid rgba(37, 99, 235, 0.15);
+}
+
+.tag-section--new {
+  background: var(--pastel-peach);
+  border: 1px solid rgba(249, 115, 22, 0.15);
 }
 
 .section-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin-bottom: 12px;
 }
 
 .section-title {
-  font-weight: 600;
-  font-size: 14px;
-  color: #303133;
+  font-family: var(--font-main);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-dark);
 }
 
-.tag-checkbox-group {
+.section-badge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+}
+
+.section-badge--info {
+  background: var(--pastel-blue);
+  color: var(--theme-primary);
+}
+
+.section-badge--warning {
+  background: var(--pastel-peach);
+  color: var(--lab-warning);
+}
+
+/* Checkbox Group */
+.checkbox-group {
   width: 100%;
 }
 
-.tag-checkbox-wrapper {
+.checkbox-wrapper {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 
-.tag-checkbox {
+.checkbox-item {
   margin-right: 0;
-  max-width: 100%;
 }
 
-.tag-checkbox :deep(.el-checkbox__label) {
-  padding-left: 4px;
-  max-width: 200px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: middle;
+.checkbox-item :deep(.el-checkbox__label) {
+  padding-left: 6px;
 }
 
-/* Defect #5: 超长标签溢出限制 */
-.tag-name {
-  max-width: 200px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Tag Preview */
+.tag-preview {
   display: inline-block;
-  vertical-align: middle;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid;
 }
 
+.tag-preview--outline {
+  border-color: var(--gray-300);
+  color: var(--gray-700);
+  background: white;
+}
+
+.tag-preview--filled {
+  background: var(--theme-primary);
+  border-color: var(--theme-primary);
+  color: white;
+}
+
+/* Empty Hint */
 .empty-hint {
-  font-size: 13px;
-  color: #c0c4cc;
+  font-family: var(--font-main);
+  font-size: 12px;
+  color: var(--gray-400);
   text-align: center;
-  padding: 8px 0;
+  padding: 12px 0;
 }
 
+/* Footer Hint */
 .footer-hint {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
-  font-size: 12px;
-  color: #909399;
+  gap: 8px;
+  font-family: var(--font-main);
+  font-size: 11px;
+  color: var(--gray-500);
   line-height: 1.5;
-  padding: 8px 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--gray-100);
+  margin-top: 8px;
 }
 
 .footer-hint .el-icon {
   margin-top: 2px;
   flex-shrink: 0;
+  color: var(--theme-primary);
+}
+
+/* Dialog Footer */
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* Buttons */
+.btn-primary {
+  background: var(--theme-gradient);
+  border: none;
+  box-shadow: var(--shadow-primary);
+}
+
+.btn-primary:hover {
+  background: var(--theme-gradient-hover);
+}
+
+.btn-default {
+  background: var(--glass-bg-light);
+  border: 1px solid var(--gray-200);
+  color: var(--gray-700);
+}
+
+.btn-default:hover {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: var(--gray-300);
+}
+
+/* Glass Dialog */
+.glass-dialog :deep(.el-dialog) {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur-lg);
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+}
+
+.glass-dialog :deep(.el-dialog__header) {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  padding: 24px 28px;
+  background: transparent;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.glass-dialog :deep(.el-dialog__body) {
+  padding: 28px;
+}
+
+.glass-dialog :deep(.el-dialog__footer) {
+  padding: 20px 28px;
+  border-top: 1px solid rgba(0, 0, 0, 0.04);
+  background: transparent;
 }
 </style>

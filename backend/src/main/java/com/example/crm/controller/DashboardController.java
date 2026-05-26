@@ -3,9 +3,7 @@ package com.example.crm.controller;
 import java.time.LocalDateTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,11 +15,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.example.crm.common.Result;
 import com.example.crm.common.UserContext;
 import com.example.crm.dao.CustomerMapper;
-import com.example.crm.dao.CustomerTagMapper;
 import com.example.crm.dao.TagMapper;
 import com.example.crm.dao.UserMapper;
-import com.example.crm.entity.Customer;
-import com.example.crm.entity.CustomerTag;
 import com.example.crm.entity.Tag;
 import com.example.crm.entity.User;
 
@@ -31,16 +26,13 @@ public class DashboardController {
 
     private static final Logger logger = LoggerFactory.getLogger(DashboardController.class);
 
-    private final CustomerTagMapper customerTagMapper;
     private final CustomerMapper customerMapper;
     private final UserMapper userMapper;
     private final TagMapper tagMapper;
 
-    public DashboardController(CustomerTagMapper customerTagMapper,
-                               CustomerMapper customerMapper,
+    public DashboardController(CustomerMapper customerMapper,
                                UserMapper userMapper,
                                TagMapper tagMapper) {
-        this.customerTagMapper = customerTagMapper;
         this.customerMapper = customerMapper;
         this.userMapper = userMapper;
         this.tagMapper = tagMapper;
@@ -70,35 +62,9 @@ public class DashboardController {
         long tagCount = tagMapper.selectCount(tagQuery);
         stats.put("tagCount", tagCount);
 
-        // ===== VIP 客户数（按 owner 过滤） =====
-        List<Tag> vipTags = tagMapper.selectList(
-                new LambdaQueryWrapper<Tag>()
-                        .like(Tag::getName, "VIP")
-                        .eq(Tag::getDeleted, 0)
-        );
-        if (!vipTags.isEmpty()) {
-            List<Long> vipTagIds = vipTags.stream().map(Tag::getId).collect(Collectors.toList());
-            List<CustomerTag> customerTags = customerTagMapper.selectList(
-                    new LambdaQueryWrapper<CustomerTag>().in(CustomerTag::getTagId, vipTagIds)
-            );
-            List<Long> vipCustomerIds = customerTags.stream()
-                    .map(CustomerTag::getCustomerId)
-                    .distinct()
-                    .collect(Collectors.toList());
-
-            if (!vipCustomerIds.isEmpty()) {
-                LambdaQueryWrapper<Customer> vipQuery = new LambdaQueryWrapper<>();
-                vipQuery.in(Customer::getId, vipCustomerIds).eq(Customer::getDeleted, 0);
-                if (!isAdmin && currentUserId != null) {
-                    vipQuery.eq(Customer::getCreateBy, currentUserId);
-                }
-                stats.put("vipCount", customerMapper.selectCount(vipQuery));
-            } else {
-                stats.put("vipCount", 0);
-            }
-        } else {
-            stats.put("vipCount", 0);
-        }
+        // ===== VIP 客户数（单条 SQL 替代 3 次查询） =====
+        long vipCount = customerMapper.countVipCustomers(filterUserId);
+        stats.put("vipCount", vipCount);
 
         logger.info("Dashboard stats: {}", stats);
         return Result.success(stats);
