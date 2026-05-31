@@ -12,7 +12,7 @@ public class AiConfig {
     private String baseUrl;
     private String model;
     private Integer timeoutSeconds = 30;
-    private Boolean mockEnabled = false;
+
 
     public String getProvider() {
         return provider;
@@ -54,14 +54,6 @@ public class AiConfig {
         this.timeoutSeconds = timeoutSeconds;
     }
 
-    public Boolean getMockEnabled() {
-        return mockEnabled;
-    }
-
-    public void setMockEnabled(Boolean mockEnabled) {
-        this.mockEnabled = mockEnabled;
-    }
-
     /**
      * 返回脱敏后的 API Key，用于日志打印
      */
@@ -83,7 +75,6 @@ public class AiConfig {
                 ", baseUrl='" + baseUrl + '\'' +
                 ", model='" + model + '\'' +
                 ", timeoutSeconds=" + timeoutSeconds +
-                ", mockEnabled=" + mockEnabled +
                 '}';
     }
 }

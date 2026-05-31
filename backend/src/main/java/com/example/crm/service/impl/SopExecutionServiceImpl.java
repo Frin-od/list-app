@@ -55,7 +55,7 @@ public class SopExecutionServiceImpl implements SopExecutionService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("success", true);
         result.put("customerId", customerId);
-        result.put("qrCodeUrl", "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=coupon-mock-" + customerId);
+        result.put("qrCodeUrl", "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=coupon-" + customerId);
         result.put("steps", steps);
         result.put("totalDuration", System.currentTimeMillis() - startTime);
 

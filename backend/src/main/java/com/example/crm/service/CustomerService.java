@@ -1,6 +1,9 @@
 package com.example.crm.service;
 
 import java.util.List;
+import java.util.Map;
+
+import org.springframework.web.multipart.MultipartFile;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.example.crm.entity.Customer;
@@ -27,4 +30,9 @@ public interface CustomerService extends IService<Customer> {
     List<Customer> searchCustomers(String keyword);
 
     List<Customer> searchCustomersForCurrentUser(String keyword);
+
+    /**
+     * 导入交易数据 Excel，匹配已有客户并更新 dealAmount / rebuyCount / lastDealTime
+     */
+    Map<String, Object> importTransactionData(MultipartFile file, Long operatorId);
 }

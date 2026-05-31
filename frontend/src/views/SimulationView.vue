@@ -154,6 +154,13 @@ onMounted(fetchCustomers)
   margin-bottom: 20px;
 }
 
+@media (max-width: 480px) {
+  .result-metrics {
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
 .metric {
   flex: 1;
 }

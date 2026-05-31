@@ -295,76 +295,6 @@ public class GraphRelationServiceImpl implements GraphRelationService {
     }
 
     // ================================================================
-    //  seedMockData() — 模拟数据注入（含权限验证）
-    // ================================================================
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void seedMockData() {
-        Long currentUserId = getCurrentUserId();
-        Long otherUserId = findOrCreateDemoUser();
-
-        log.info("开始生成图谱演示数据...");
-        log.info("当前用户ID={}（owner 分配：夜猫子组），对方用户ID={}（owner 分配：比价组）",
-                currentUserId, otherUserId);
-
-        Long highNetTagId = findOrCreateTag("高净值");
-        Long priceCompareTagId = findOrCreateTag("比价");
-
-        // ===== 组 A：3 个夜猫子高潜（属于当前登录用户）=====
-        String[] nightOwlNames = {"张夜猫", "李深度用户", "王午夜粉"};
-        String[] nightOwlPhones = {"1380013899", "1380013898", "1380013897"};
-        for (int i = 0; i < 3; i++) {
-            Customer c = new Customer();
-            c.setName(nightOwlNames[i]);
-            c.setPhone(nightOwlPhones[i]);
-            c.setLastContactTime(LocalDateTime.of(2026, 5, 11, 23, 0));
-            c.setIntimacyScore(85);
-            c.setCreateBy(currentUserId);
-            c.setOwnerId(currentUserId);
-            c.setCreateTime(LocalDateTime.now());
-            c.setUpdateTime(LocalDateTime.now());
-            c.setDeleted(0);
-            customerMapper.insert(c);
-
-            CustomerTag ct = new CustomerTag();
-            ct.setCustomerId(c.getId());
-            ct.setTagId(highNetTagId);
-            ct.setCreateTime(LocalDateTime.now());
-            ct.setCreateBy(currentUserId);
-            customerTagMapper.insert(ct);
-            log.info("夜猫子高潜: {} (owner={})", nightOwlNames[i], currentUserId);
-        }
-
-        // ===== 组 B：2 个比价低效（属于另一个用户）=====
-        String[] lowEffNames = {"赵比价用户", "钱观望王"};
-        String[] lowEffPhones = {"1390013801", "1390013802"};
-        for (int i = 0; i < 2; i++) {
-            Customer c = new Customer();
-            c.setName(lowEffNames[i]);
-            c.setPhone(lowEffPhones[i]);
-            c.setLastContactTime(LocalDateTime.of(2026, 5, 10, 14, 30));
-            c.setIntimacyScore(10);
-            c.setCreateBy(otherUserId);
-            c.setOwnerId(otherUserId);
-            c.setCreateTime(LocalDateTime.now());
-            c.setUpdateTime(LocalDateTime.now());
-            c.setDeleted(0);
-            customerMapper.insert(c);
-
-            CustomerTag ct = new CustomerTag();
-            ct.setCustomerId(c.getId());
-            ct.setTagId(priceCompareTagId);
-            ct.setCreateTime(LocalDateTime.now());
-            ct.setCreateBy(otherUserId);
-            customerTagMapper.insert(ct);
-            log.info("比价低效客户: {} (owner={})", lowEffNames[i], otherUserId);
-        }
-
-        log.info("图谱演示数据生成完成 — 组A(owner={}×3) + 组B(owner={}×2)", currentUserId, otherUserId);
-    }
-
-    // ================================================================
     //  私有辅助方法
     // ================================================================
 
@@ -416,32 +346,6 @@ public class GraphRelationServiceImpl implements GraphRelationService {
         tagMapper.insert(newTag);
         log.info("自动创建标签: {}", tagName);
         return newTag.getId();
-    }
-
-    /**
-     * 查找或创建一个对方用户（用于 Mock 数据的另一组 owner）
-     * 优先使用 "specialist" 用户，如果不存在则创建
-     */
-    private Long findOrCreateDemoUser() {
-        // 尝试用 "manager" 作为对方用户
-        User user = userMapper.selectByUsername("manager");
-        if (user != null) {
-            return user.getId();
-        }
-        // 回退：查找任意一个非当前用户
-        String currentUsername = UserContext.getCurrentUsername().orElse(null);
-        List<User> allUsers = userMapper.selectList(
-                new LambdaQueryWrapper<com.example.crm.entity.User>()
-                        .ne(com.example.crm.entity.User::getUsername, currentUsername != null ? currentUsername : "")
-                        .eq(com.example.crm.entity.User::getDeleted, 0)
-                        .last("LIMIT 3")
-        );
-        if (allUsers != null && !allUsers.isEmpty()) {
-            return allUsers.get(0).getId();
-        }
-        // 最后回退：使用当前用户
-        log.warn("未找到对方用户，Mock数据两组使用同一owner");
-        return getCurrentUserId();
     }
 
     private Map<String, Object> emptyGraphResult() {

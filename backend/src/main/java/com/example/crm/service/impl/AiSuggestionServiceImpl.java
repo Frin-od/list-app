@@ -11,14 +11,9 @@ import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestTemplate;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -33,6 +28,7 @@ import com.example.crm.entity.ChatRecord;
 import com.example.crm.entity.Tag;
 import com.example.crm.entity.User;
 import com.example.crm.service.AiSuggestionService;
+import com.example.crm.service.AIService;
 import com.example.crm.service.ChatRecordService;
 import com.example.crm.service.CustomerService;
 import com.example.crm.service.TagService;
@@ -60,7 +56,7 @@ public class AiSuggestionServiceImpl extends ServiceImpl<AiSuggestionMapper, AiS
     private final ChatRecordService chatRecordService;
     private final TagService tagService;
     private final CustomerService customerService;
-    private final RestTemplate restTemplate;
+    private final AIService aiService;
     private final AiConfig aiConfig;
     private final TagMapper tagMapper;
     private final UserMapper userMapper;
@@ -68,14 +64,14 @@ public class AiSuggestionServiceImpl extends ServiceImpl<AiSuggestionMapper, AiS
     public AiSuggestionServiceImpl(ChatRecordService chatRecordService,
                                    TagService tagService,
                                    CustomerService customerService,
-                                   RestTemplate restTemplate,
+                                   AIService aiService,
                                    AiConfig aiConfig,
                                    TagMapper tagMapper,
                                    UserMapper userMapper) {
         this.chatRecordService = chatRecordService;
         this.tagService = tagService;
         this.customerService = customerService;
-        this.restTemplate = restTemplate;
+        this.aiService = aiService;
         this.aiConfig = aiConfig;
         this.tagMapper = tagMapper;
         this.userMapper = userMapper;
@@ -115,6 +111,10 @@ public class AiSuggestionServiceImpl extends ServiceImpl<AiSuggestionMapper, AiS
             String aiResponse = callAiApi(prompt);
             logger.debug("AI 原始响应:\n{}", aiResponse);
 
+            if (aiResponse == null || aiResponse.trim().isEmpty()) {
+                throw new RuntimeException("AI 返回为空，请稍后重试");
+            }
+
             JsonNode parsed = parseAiResponse(aiResponse);
 
             AiSuggestion suggestion = new AiSuggestion();
@@ -141,6 +141,18 @@ public class AiSuggestionServiceImpl extends ServiceImpl<AiSuggestionMapper, AiS
                 .orderByDesc(AiSuggestion::getCreateTime)
                 .last("LIMIT 1");
         return this.getOne(queryWrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void supersedePendingSuggestion(Long customerId) {
+        AiSuggestion old = getPendingSuggestion(customerId);
+        if (old != null) {
+            old.setStatus("SUPERSEDED");
+            old.setProcessTime(LocalDateTime.now());
+            this.updateById(old);
+            logger.info("已废弃旧建议: {}", old.getId());
+        }
     }
 
     @Override
@@ -528,51 +540,7 @@ public class AiSuggestionServiceImpl extends ServiceImpl<AiSuggestionMapper, AiS
     // ================================================================
 
     private String callAiApi(String prompt) {
-        if (Boolean.TRUE.equals(aiConfig.getMockEnabled())) {
-            logger.info("【Mock模式】跳过 AI API 调用，返回预设数据");
-            return generateMockAiResponse(prompt);
-        }
-
-        String apiKey = aiConfig.getApiKey();
-        if (apiKey == null || apiKey.isEmpty() || apiKey.startsWith("sk-your")) {
-            throw new RuntimeException("AI API Key 未配置，请在 application-ai.yml 中配置 ai.api-key");
-        }
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.set("Authorization", "Bearer " + apiKey);
-
-        String requestBody = String.format(
-                "{\"model\": \"%s\", \"messages\": [{\"role\": \"user\", \"content\": \"%s\"}], \"temperature\": 0.7}",
-                aiConfig.getModel(), escapeJson(prompt)
-        );
-
-        HttpEntity<String> entity = new HttpEntity<>(requestBody, headers);
-
-        try {
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    aiConfig.getBaseUrl() + "/chat/completions",
-                    entity,
-                    String.class
-            );
-            return extractContentFromResponse(response.getBody());
-        } catch (Exception e) {
-            throw new RuntimeException("调用AI API失败: " + e.getMessage(), e);
-        }
-    }
-
-    private String extractContentFromResponse(String responseBody) {
-        try {
-            ObjectMapper mapper = new ObjectMapper();
-            JsonNode root = mapper.readTree(responseBody);
-            JsonNode choices = root.get("choices");
-            if (choices != null && choices.isArray() && choices.size() > 0) {
-                return choices.get(0).get("message").get("content").asText();
-            }
-            throw new RuntimeException("AI API响应格式异常");
-        } catch (Exception e) {
-            throw new RuntimeException("解析AI API响应失败: " + e.getMessage(), e);
-        }
+        return aiService.generateContent(prompt);
     }
 
     private JsonNode parseAiResponse(String aiResponse) {
@@ -610,38 +578,6 @@ public class AiSuggestionServiceImpl extends ServiceImpl<AiSuggestionMapper, AiS
             return "AI分析完成";
         } catch (Exception e) {
             return "AI分析完成";
-        }
-    }
-
-    private String escapeJson(String input) {
-        return input.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t");
-    }
-
-    // ========== Mock 模式方法 ==========
-
-    private String generateMockAiResponse(String prompt) {
-        String lowerPrompt = prompt.toLowerCase();
-
-        if (lowerPrompt.contains("客户a") || lowerPrompt.contains("张三")) {
-            return "{\"existing\": [\"活跃\"], \"new\": [\"二次元发烧友\"], \"reason\": \"【Mock数据】客户对二次元文化表现出浓厚兴趣，建议创建新标签'二次元发烧友'以精准描述其特征\"}";
-        }
-
-        if (lowerPrompt.contains("投资") || lowerPrompt.contains("理财") || lowerPrompt.contains("基金")) {
-            return "{\"existing\": [\"高净值客户\"], \"new\": [\"投资意向强烈\"], \"reason\": \"【Mock数据】客户多次提及投资理财需求，推测为高净值投资意向用户，建议创建'投资意向强烈'标签\"}";
-        } else if (lowerPrompt.contains("优惠") || lowerPrompt.contains("折扣") || lowerPrompt.contains("便宜")) {
-            return "{\"existing\": [\"价格敏感\"], \"new\": [\"促销目标\"], \"reason\": \"【Mock数据】客户关注优惠活动，对价格较为敏感\"}";
-        } else if (lowerPrompt.contains("贷款") || lowerPrompt.contains("借款") || lowerPrompt.contains("信用")) {
-            return "{\"existing\": [\"贷款需求\"], \"new\": [\"信用良好\"], \"reason\": \"【Mock数据】客户咨询贷款相关业务\"}";
-        } else if (lowerPrompt.contains("投诉") || lowerPrompt.contains("问题") || lowerPrompt.contains("不满")) {
-            return "{\"existing\": [\"需关注\"], \"new\": [\"情绪敏感\"], \"reason\": \"【Mock数据】客户情绪较为负面，需要重点关注\"}";
-        } else if (lowerPrompt.contains("咨询") || lowerPrompt.contains("了解") || lowerPrompt.contains("请问")) {
-            return "{\"existing\": [\"潜在客户\"], \"new\": [\"意向待定\"], \"reason\": \"【Mock数据】客户在了解产品阶段，意向尚未明确\"}";
-        } else {
-            return "{\"existing\": [\"普通客户\"], \"new\": [], \"reason\": \"【Mock数据】根据聊天内容分析，无明显特征标签，无需创建新标签\"}";
         }
     }
 }

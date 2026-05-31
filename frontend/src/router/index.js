@@ -27,6 +27,12 @@ const routes = [
         meta: { title: '客户管理', icon: 'User' }
       },
       {
+        path: 'customers/:id',
+        name: 'CustomerDetail',
+        component: () => import('@/views/CustomerDetail.vue'),
+        meta: { title: '客户详情', icon: 'User', hidden: true }
+      },
+      {
         path: 'tags',
         name: 'TagManage',
         component: () => import('@/views/TagManage.vue'),
@@ -49,6 +55,18 @@ const routes = [
         name: 'SimulationView',
         component: () => import('@/views/SimulationView.vue'),
         meta: { title: '营销推演', icon: 'DataAnalysis' }
+      },
+      {
+        path: 'tasks',
+        name: 'TaskDashboard',
+        component: () => import('@/views/TaskDashboard.vue'),
+        meta: { title: '跟进任务', icon: 'AlarmClock' }
+      },
+      {
+        path: 'marketing',
+        name: 'MarketingWorkspace',
+        component: () => import('@/views/MarketingWorkspace.vue'),
+        meta: { title: '批量营销', icon: 'Promotion' }
       }
     ]
   },

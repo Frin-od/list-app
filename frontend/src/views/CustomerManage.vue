@@ -70,7 +70,7 @@
 import { ref, onMounted } from 'vue'
 import { Plus, Edit, CollectionTag } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { getCustomerList, tagCustomer } from '@/api/customer'
+import { getCustomerList, getCustomerTags, tagCustomer } from '@/api/customer'
 import { getTagList, getTagsByCustomer } from '@/api/tag'
 
 const loading = ref(false)
@@ -84,12 +84,16 @@ const selectedTags = ref([])
 const fetchCustomers = async () => {
   loading.value = true
   try {
-    // 模拟数据
-    customerList.value = [
-      { id: 1, name: '张三', phone: '13900139001', email: 'zhangsan@example.com', company: 'ABC科技有限公司', source: '网络', tags: [{ id: 1, name: 'VIP客户', color: '#F56C6C' }] },
-      { id: 2, name: '李四', phone: '13900139002', email: 'lisi@example.com', company: 'XYZ贸易公司', source: '转介绍', tags: [{ id: 2, name: '潜在客户', color: '#E6A23C' }] },
-      { id: 3, name: '王五', phone: '13900139003', email: 'wangwu@example.com', company: '创新工作室', source: '电话', tags: [{ id: 3, name: '新客户', color: '#67C23A' }] }
-    ]
+    const data = await getCustomerList()
+    for (const customer of data) {
+      try {
+        const tagIds = await getCustomerTags(customer.id)
+        customer.tags = tagList.value.filter(tag => tagIds.includes(tag.id))
+      } catch {
+        customer.tags = []
+      }
+    }
+    customerList.value = data
   } finally {
     loading.value = false
   }
@@ -97,13 +101,7 @@ const fetchCustomers = async () => {
 
 const fetchTags = async () => {
   try {
-    tagList.value = [
-      { id: 1, name: 'VIP客户', color: '#F56C6C' },
-      { id: 2, name: '潜在客户', color: '#E6A23C' },
-      { id: 3, name: '新客户', color: '#67C23A' },
-      { id: 4, name: '待跟进', color: '#909399' },
-      { id: 5, name: '已成交', color: '#409EFF' }
-    ]
+    tagList.value = await getTagList()
   } catch (error) {
     console.error(error)
   }
@@ -122,10 +120,7 @@ const handleTag = async (row) => {
 const confirmTag = async () => {
   tagLoading.value = true
   try {
-    await tagCustomer({
-      customerId: currentCustomer.value.id,
-      tagIds: selectedTags.value
-    })
+    await tagCustomer(currentCustomer.value.id, selectedTags.value)
     ElMessage.success('打标签成功')
     tagDialogVisible.value = false
     fetchCustomers()

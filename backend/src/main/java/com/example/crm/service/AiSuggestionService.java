@@ -16,4 +16,7 @@ public interface AiSuggestionService {
     void rejectSuggestion(Long suggestionId);
 
     void confirmSuggestion(ConfirmSuggestionRequest request);
+
+    /** 将客户的旧 PENDING 建议置为 SUPERSEDED */
+    void supersedePendingSuggestion(Long customerId);
 }

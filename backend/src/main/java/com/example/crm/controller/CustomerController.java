@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import javax.servlet.http.HttpServletResponse;
+
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,13 +15,18 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.alibaba.excel.EasyExcel;
 
 import com.example.crm.common.Result;
 import com.example.crm.common.UserContext;
 import com.example.crm.dao.UserMapper;
 import com.example.crm.entity.Customer;
+import com.example.crm.entity.CustomerTrack;
 import com.example.crm.entity.User;
 import com.example.crm.service.CustomerService;
+import com.example.crm.service.CustomerTrackService;
 import com.example.crm.service.IntimacyCalculatorService;
 import com.example.crm.service.SopExecutionService;
 
@@ -28,15 +35,18 @@ import com.example.crm.service.SopExecutionService;
 public class CustomerController {
 
     private final CustomerService customerService;
+    private final CustomerTrackService trackService;
     private final UserMapper userMapper;
     private final IntimacyCalculatorService intimacyCalculatorService;
     private final SopExecutionService sopExecutionService;
 
     public CustomerController(CustomerService customerService,
+                              CustomerTrackService trackService,
                               UserMapper userMapper,
                               IntimacyCalculatorService intimacyCalculatorService,
                               SopExecutionService sopExecutionService) {
         this.customerService = customerService;
+        this.trackService = trackService;
         this.userMapper = userMapper;
         this.intimacyCalculatorService = intimacyCalculatorService;
         this.sopExecutionService = sopExecutionService;
@@ -99,7 +109,7 @@ public class CustomerController {
         }
         if (!UserContext.isAdmin()) {
             Long currentUserId = getCurrentUserId();
-            if (!currentUserId.equals(customer.getCreateBy())) {
+            if (currentUserId == null || !currentUserId.equals(customer.getCreateBy())) {
                 return Result.error("无权访问此客户");
             }
         }
@@ -137,6 +147,35 @@ public class CustomerController {
         Long operatorId = getCurrentUserId();
         Map<String, Object> result = sopExecutionService.executeCouponDispatch(customerId, operatorId);
         return Result.success(result);
+    }
+
+    // ===== 交易数据导入 =====
+
+    @PostMapping("/import-excel")
+    public Result<Map<String, Object>> importTransactionData(@RequestParam("file") MultipartFile file) {
+        Long operatorId = getCurrentUserId();
+        Map<String, Object> result = customerService.importTransactionData(file, operatorId);
+        return Result.success(result);
+    }
+
+    // ===== 行为轨迹查询 =====
+
+    @GetMapping("/{id}/tracks")
+    public Result<List<CustomerTrack>> getCustomerTracks(@PathVariable Long id) {
+        return Result.success(trackService.getByCustomerId(id));
+    }
+
+    // ===== Excel 导出 =====
+
+    @GetMapping("/export")
+    public void exportExcel(HttpServletResponse response) throws Exception {
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setCharacterEncoding("utf-8");
+        String fileName = java.net.URLEncoder.encode("客户数据", "UTF-8").replaceAll("\\+", "%20");
+        response.setHeader("Content-Disposition", "attachment;filename=" + fileName + ".xlsx");
+
+        List<Customer> customers = customerService.getCustomers();
+        EasyExcel.write(response.getOutputStream(), Customer.class).sheet("客户数据").doWrite(customers);
     }
 
     private Long getCurrentUserId() {

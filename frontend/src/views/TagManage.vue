@@ -4,11 +4,11 @@
     <div class="page-header">
       <div class="page-header__title">
         <span class="serial-number">// TAGS</span>
-        <h1>Tag <span class="gradient-text">Database</span></h1>
+        <h1>标签<span class="gradient-text">数据库</span></h1>
       </div>
       <div class="page-header__actions">
         <el-button size="default" @click="toggleBatchMode" :type="batchMode ? 'primary' : 'default'">
-          {{ batchMode ? 'Exit Edit Mode' : 'Edit Mode' }}
+          {{ batchMode ? '退出编辑模式' : '编辑模式' }}
         </el-button>
         <el-upload
           action="#"
@@ -17,10 +17,10 @@
           accept=".xlsx"
           :on-change="handleImport"
         >
-          <el-button size="default">Import</el-button>
+          <el-button size="default">导入</el-button>
         </el-upload>
         <a :href="templateUrl" style="font-size:12px;color:var(--theme-primary);text-decoration:none;padding:0 8px;display:flex;align-items:center;" download>
-          Download Template
+          下载模板
         </a>
         <el-button
           v-if="batchMode && selectedIds.length > 0"
@@ -29,11 +29,11 @@
           :loading="batchDeleting"
           @click="handleBatchDelete"
         >
-          Batch Delete ({{ selectedIds.length }})
+          批量删除 ({{ selectedIds.length }})
         </el-button>
         <el-button type="primary" @click="handleAdd" class="btn-primary">
           <el-icon><Plus /></el-icon>
-          New Tag
+          新建标签
         </el-button>
       </div>
     </div>
@@ -53,16 +53,16 @@
         <el-table-column v-if="batchMode" type="selection" width="50" align="center" />
 
         <!-- Ownership -->
-        <el-table-column label="Type" width="100" align="center">
+        <el-table-column label="类型" width="100" align="center">
           <template #default="{ row }">
             <span class="type-badge" :class="row.ownerId == null ? 'type-badge--public' : 'type-badge--private'">
-              {{ row.ownerId == null ? 'Public' : 'Private' }}
+              {{ row.ownerId == null ? '公共' : '私有' }}
             </span>
           </template>
         </el-table-column>
 
         <!-- Tag Info -->
-        <el-table-column label="Tag Name" width="200">
+        <el-table-column label="标签名称" min-width="160" align="center">
           <template #default="{ row }">
             <div class="tag-cell">
               <span class="tag-color" :style="{ background: row.color }"></span>
@@ -76,27 +76,20 @@
           </template>
         </el-table-column>
 
-        <!-- Color -->
-        <el-table-column prop="color" label="Color Code" width="120" align="center">
-          <template #default="{ row }">
-            <span class="color-code">{{ row.color }}</span>
-          </template>
-        </el-table-column>
-
         <!-- Description -->
-        <el-table-column prop="description" label="Description" />
+        <el-table-column prop="description" label="描述" align="center" />
 
         <!-- Actions -->
-        <el-table-column label="Actions" width="140" fixed="right" align="center">
+        <el-table-column label="操作" width="140" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button type="primary" link @click.stop="handleEdit(row)">Edit</el-button>
-            <el-popconfirm v-if="canDelete(row)" title="Delete this tag?" @confirm="handleDelete(row)">
+            <el-button type="primary" link @click.stop="handleEdit(row)">编辑</el-button>
+            <el-popconfirm v-if="canDelete(row)" title="确定删除此标签？" @confirm="handleDelete(row)">
               <template #reference>
-                <el-button type="danger" link @click.stop>Delete</el-button>
+                <el-button type="danger" link @click.stop>删除</el-button>
               </template>
             </el-popconfirm>
-            <el-tooltip v-else content="Only admin can delete public tags" placement="top">
-              <el-button type="info" link disabled @click.stop>Delete</el-button>
+            <el-tooltip v-else content="仅管理员可删除公共标签" placement="top">
+              <el-button type="info" link disabled @click.stop>删除</el-button>
             </el-tooltip>
           </template>
         </el-table-column>
@@ -104,24 +97,24 @@
     </div>
 
     <!-- Edit Dialog -->
-    <el-dialog v-model="dialogVisible" :title="isEdit ? 'Edit Tag' : 'New Tag'" width="400px" class="glass-dialog">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑标签' : '新建标签'" width="400px" class="glass-dialog">
       <el-form :model="form" :rules="rules" ref="formRef" label-position="top">
-        <el-form-item label="Name" prop="name">
-          <el-input v-model="form.name" placeholder="Enter tag name" />
+        <el-form-item label="名称" prop="name">
+          <el-input v-model="form.name" placeholder="请输入标签名称" />
         </el-form-item>
-        <el-form-item label="Color" prop="color">
+        <el-form-item label="颜色" prop="color">
           <div class="color-picker-row">
             <el-color-picker v-model="form.color" />
             <span class="color-hint">{{ form.color }}</span>
           </div>
         </el-form-item>
-        <el-form-item label="Description" prop="description">
-          <el-input v-model="form.description" type="textarea" placeholder="Enter description (optional)" :rows="3" />
+        <el-form-item label="描述" prop="description">
+          <el-input v-model="form.description" type="textarea" placeholder="请输入描述（选填）" :rows="3" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">Cancel</el-button>
-        <el-button type="primary" @click="handleSubmit" :loading="submitLoading" class="btn-primary">Confirm</el-button>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleSubmit" :loading="submitLoading" class="btn-primary">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -159,7 +152,7 @@ const form = reactive({
 })
 
 const rules = {
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }]
+  name: [{ required: true, message: '请输入标签名称', trigger: 'blur' }]
 }
 
 const canDelete = (row) => {
@@ -172,7 +165,7 @@ const fetchTags = async () => {
   try {
     tagList.value = await getTagList()
   } catch (error) {
-    console.error('Failed to fetch tags:', error)
+    console.error('获取标签列表失败:', error)
   } finally {
     loading.value = false
   }
@@ -200,10 +193,10 @@ const handleEdit = (row) => {
 const handleDelete = async (row) => {
   try {
     await deleteTag(row.id)
-    ElMessage.success('Tag deleted')
+    ElMessage.success('标签已删除')
     fetchTags()
   } catch (error) {
-    const msg = error.message || 'Delete failed'
+    const msg = error.message || '删除失败'
     if (msg.includes('admin') || msg.includes('creator')) {
       ElMessage.warning(msg)
     } else {
@@ -218,10 +211,10 @@ const handleSubmit = async () => {
     submitLoading.value = true
     if (isEdit.value) {
       await updateTag(form.id, form)
-      ElMessage.success('Tag updated')
+      ElMessage.success('标签已更新')
     } else {
       await createTag(form)
-      ElMessage.success('Tag created')
+      ElMessage.success('标签已创建')
     }
     dialogVisible.value = false
     if (batchMode.value) batchMode.value = false
@@ -254,23 +247,23 @@ const handleBatchDelete = async () => {
   const rows = tableRef.value?.getSelectionRows() || []
   const ids = rows.map(r => r.id)
   if (ids.length === 0) {
-    ElMessage.warning('Select tags to delete')
+    ElMessage.warning('请选择要删除的标签')
     return
   }
   try {
-    await ElMessageBox.confirm(`Delete ${ids.length} tags? Unauthorized tags will be skipped.`, 'Confirm Batch Delete', {
-      confirmButtonText: 'Delete',
-      cancelButtonText: 'Cancel',
+    await ElMessageBox.confirm(`确定删除 ${ids.length} 个标签吗？无权限的标签将被跳过。`, '确认批量删除', {
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
       type: 'warning'
     })
     batchDeleting.value = true
     const result = await request.post('/tag/batch-delete', ids)
-    ElMessage.success(`Batch delete complete: ${result.successCount} success, ${result.failCount} skipped`)
+    ElMessage.success(`批量删除完成：${result.successCount} 成功，${result.failCount} 跳过`)
     batchMode.value = false
     fetchTags()
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('Batch delete failed')
+      ElMessage.error('批量删除失败')
     }
   } finally {
     batchDeleting.value = false
@@ -292,16 +285,16 @@ const handleImport = async (file) => {
     if (result.code === 200) {
       const d = result.data
       if (d.errorCount > 0) {
-        ElMessage.warning(`Import complete: ${d.successCount} success, ${d.errorCount} errors`)
+        ElMessage.warning(`导入完成：${d.successCount} 成功，${d.errorCount} 失败`)
       } else {
-        ElMessage.success(`Import complete: ${d.successCount} success`)
+        ElMessage.success(`导入完成：${d.successCount} 成功`)
       }
       fetchTags()
     } else {
-      ElMessage.error(result.message || 'Import failed')
+      ElMessage.error(result.message || '导入失败')
     }
   } catch (error) {
-    ElMessage.error('Import failed')
+    ElMessage.error('导入失败')
   }
 }
 
@@ -313,6 +306,7 @@ onMounted(() => {
 <style scoped>
 .tag-manage {
   max-width: 1200px;
+  width: 100%;
   margin: 0 auto;
 }
 
@@ -351,6 +345,7 @@ onMounted(() => {
 .table-container {
   padding: 0;
   overflow: hidden;
+  overflow-x: auto;
 }
 
 /* Type Badge */
@@ -443,6 +438,13 @@ onMounted(() => {
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur-lg);
   -webkit-backdrop-filter: var(--glass-blur-lg);
+}
+
+@media (max-width: 440px) {
+  .glass-dialog :deep(.el-dialog) {
+    width: 92% !important;
+    margin: 0 auto;
+  }
 }
 
 .glass-dialog :deep(.el-dialog__header) {

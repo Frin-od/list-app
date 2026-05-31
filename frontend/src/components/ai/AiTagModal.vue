@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     :model-value="visible"
-    title="AI Tagging Results"
+    title="AI 标签分析结果"
     width="500px"
     :close-on-click-modal="false"
     @close="handleCancel"
@@ -9,22 +9,22 @@
   >
     <!-- Analysis Reason -->
     <div v-if="reason" class="reason-section">
-      <div class="section-label">// ANALYSIS_REASON</div>
+      <div class="section-label">// 分析依据</div>
       <el-alert :title="reason" type="info" :closable="false" show-icon />
     </div>
 
     <!-- Conflict Warnings -->
     <div v-if="conflictWarnings.length > 0" class="conflict-section">
-      <div class="section-label">// SEMANTIC_CONFLICT_WARNING</div>
+      <div class="section-label">// 语义冲突预警</div>
       <el-alert
-        title="Tag Semantic Duplication Detected"
+        title="检测到标签语义重复"
         type="warning"
         :closable="false"
         show-icon
       >
         <template #default>
           <p v-for="(w, i) in conflictWarnings" :key="i" class="conflict-item">
-            「{{ w.newTag }}」conflicts with「{{ w.existingTag }}」- consider keeping one
+            「{{ w.newTag }}」与「{{ w.existingTag }}」存在语义重复，建议保留一个
           </p>
         </template>
       </el-alert>
@@ -33,8 +33,8 @@
     <!-- Section A: Existing Tags -->
     <div class="tag-section tag-section--existing">
       <div class="section-header">
-        <span class="section-title">SECTION A - Existing Tags</span>
-        <span class="section-badge section-badge--info">In Database</span>
+        <span class="section-title">已有标签</span>
+        <span class="section-badge section-badge--info">数据库中</span>
       </div>
       <el-checkbox-group v-model="selectedExisting" class="checkbox-group">
         <div class="checkbox-wrapper">
@@ -48,14 +48,14 @@
           </el-checkbox>
         </div>
       </el-checkbox-group>
-      <div v-if="existingTags.length === 0" class="empty-hint">No existing tags matched</div>
+      <div v-if="existingTags.length === 0" class="empty-hint">无匹配的已有标签</div>
     </div>
 
     <!-- Section B: New Tags -->
     <div class="tag-section tag-section--new">
       <div class="section-header">
-        <span class="section-title">SECTION B - New Tags</span>
-        <span class="section-badge section-badge--warning">Auto-Create</span>
+        <span class="section-title">新增标签</span>
+        <span class="section-badge section-badge--warning">自动创建</span>
       </div>
       <el-checkbox-group v-model="selectedNew" class="checkbox-group">
         <div class="checkbox-wrapper">
@@ -69,20 +69,20 @@
           </el-checkbox>
         </div>
       </el-checkbox-group>
-      <div v-if="newTags.length === 0" class="empty-hint">No new tags detected</div>
+      <div v-if="newTags.length === 0" class="empty-hint">未检测到新标签</div>
     </div>
 
     <!-- Footer Hint -->
     <div class="footer-hint">
       <el-icon><InfoFilled /></el-icon>
-      <span>Selected tags will be saved. New tags will be auto-created.</span>
+      <span>选中的标签将被保存，新增标签将自动创建。</span>
     </div>
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleCancel" :disabled="submitting" class="btn-default">Cancel</el-button>
+        <el-button @click="handleCancel" :disabled="submitting" class="btn-default">取消</el-button>
         <el-button type="primary" @click="handleConfirm" :loading="submitting" class="btn-primary">
-          Confirm Save ({{ selectedCount }})
+          确认保存 ({{ selectedCount }})
         </el-button>
       </div>
     </template>
@@ -196,7 +196,7 @@ function detectCrossConflicts(existing, newTagsList) {
 
 const handleConfirm = async () => {
   if (selectedCount.value === 0) {
-    ElMessage.warning('Select at least one tag');
+    ElMessage.warning('请至少选择一个标签');
     return;
   }
 
@@ -209,14 +209,14 @@ const handleConfirm = async () => {
       newTagNames: selectedNew.value
     };
     await confirmSuggestion(data);
-    ElMessage.success('Tags saved successfully');
+    ElMessage.success('标签保存成功');
     emit('saved');
   } catch (error) {
     const msg = error.message || 'Unknown error';
     if (msg.includes('SEMANTIC')) {
       ElMessage.warning(msg);
     } else {
-      ElMessage.error('Save failed: ' + msg);
+      ElMessage.error('保存失败: ' + msg);
     }
   } finally {
     submitting.value = false;

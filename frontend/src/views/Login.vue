@@ -9,7 +9,7 @@
             <el-icon size="28"><Grid /></el-icon>
           </div>
           <h1 class="login-title">CLEAR<span class="gradient-text">CRM</span></h1>
-          <p class="login-subtitle">Customer Relationship Management</p>
+          <p class="login-subtitle">客户关系管理</p>
         </div>
 
         <!-- Login Form -->
@@ -21,21 +21,21 @@
           class="login-form"
         >
           <el-form-item prop="username" class="form-item">
-            <label class="form-label">Username</label>
+            <label class="form-label">用户名</label>
             <el-input
               v-model="loginForm.username"
-              placeholder="Enter your username"
+              placeholder="请输入用户名"
               size="large"
               :prefix-icon="User"
             />
           </el-form-item>
 
           <el-form-item prop="password" class="form-item">
-            <label class="form-label">Password</label>
+            <label class="form-label">密码</label>
             <el-input
               v-model="loginForm.password"
               type="password"
-              placeholder="Enter your password"
+              placeholder="请输入密码"
               size="large"
               show-password
               :prefix-icon="Lock"
@@ -50,16 +50,16 @@
               @click="handleLogin"
               class="btn-primary btn-lg"
             >
-              <span v-if="!loading">Sign In</span>
-              <span v-else>Authenticating...</span>
+              <span v-if="!loading">登录</span>
+              <span v-else>认证中...</span>
             </el-button>
           </el-form-item>
         </el-form>
 
         <!-- Register Link -->
         <div class="login-footer">
-          <span class="footer-text">Don't have an account?</span>
-          <a class="footer-link" @click="showRegisterDialog">Create Account</a>
+          <span class="footer-text">还没有账户？</span>
+          <a class="footer-link" @click="showRegisterDialog">创建账户</a>
         </div>
       </div>
 
@@ -69,64 +69,64 @@
           <div class="feature-icon icon-box icon-box--sm" style="background: var(--pastel-blue);">
             <el-icon style="color: var(--theme-primary);"><User /></el-icon>
           </div>
-          <span>Customer Management</span>
+          <span>客户管理</span>
         </div>
         <div class="feature-item">
           <div class="feature-icon icon-box icon-box--sm" style="background: var(--pastel-mint);">
             <el-icon style="color: var(--lab-success);"><CollectionTag /></el-icon>
           </div>
-          <span>Smart Tagging</span>
+          <span>智能标签</span>
         </div>
         <div class="feature-item">
           <div class="feature-icon icon-box icon-box--sm" style="background: var(--pastel-peach);">
             <el-icon style="color: var(--lab-warning);"><Connection /></el-icon>
           </div>
-          <span>Relationship Graph</span>
+          <span>关系图谱</span>
         </div>
       </div>
     </div>
 
     <!-- Register Dialog -->
-    <el-dialog v-model="registerDialogVisible" title="Create Account" width="420px" class="glass-dialog">
+    <el-dialog v-model="registerDialogVisible" title="创建账户" width="420px" class="glass-dialog">
       <el-form ref="registerFormRef" :model="registerForm" :rules="registerRules" label-position="top">
-        <el-form-item label="Username" prop="username">
-          <el-input v-model="registerForm.username" placeholder="Choose a username" />
+        <el-form-item label="用户名" prop="username">
+          <el-input v-model="registerForm.username" placeholder="请设置用户名" />
         </el-form-item>
-        <el-form-item label="Password" prop="password">
-          <el-input v-model="registerForm.password" type="password" placeholder="Create password (min 6 chars)" show-password />
+        <el-form-item label="密码" prop="password">
+          <el-input v-model="registerForm.password" type="password" placeholder="请设置密码（至少6个字符）" show-password />
         </el-form-item>
-        <el-form-item label="Confirm Password" prop="confirmPassword">
-          <el-input v-model="registerForm.confirmPassword" type="password" placeholder="Confirm your password" show-password />
+        <el-form-item label="确认密码" prop="confirmPassword">
+          <el-input v-model="registerForm.confirmPassword" type="password" placeholder="请再次输入密码" show-password />
         </el-form-item>
-        <el-form-item label="Real Name" prop="realName">
-          <el-input v-model="registerForm.realName" placeholder="Enter your real name" />
+        <el-form-item label="真实姓名" prop="realName">
+          <el-input v-model="registerForm.realName" placeholder="请输入真实姓名" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="registerDialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="registerLoading" @click="handleRegister">Create Account</el-button>
+        <el-button @click="registerDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="registerLoading" @click="handleRegister">创建账户</el-button>
       </template>
     </el-dialog>
 
     <!-- Change Password Dialog -->
-    <el-dialog v-model="changePasswordDialogVisible" title="Reset Password" width="420px" class="glass-dialog">
+    <el-dialog v-model="changePasswordDialogVisible" title="重置密码" width="420px" class="glass-dialog">
       <el-form ref="changePasswordFormRef" :model="changePasswordForm" :rules="changePasswordRules" label-position="top">
-        <el-form-item label="Username" prop="username">
-          <el-input v-model="changePasswordForm.username" placeholder="Enter your username" />
+        <el-form-item label="用户名" prop="username">
+          <el-input v-model="changePasswordForm.username" placeholder="请输入用户名" />
         </el-form-item>
-        <el-form-item label="Old Password" prop="oldPassword">
-          <el-input v-model="changePasswordForm.oldPassword" type="password" placeholder="Enter old password" show-password />
+        <el-form-item label="旧密码" prop="oldPassword">
+          <el-input v-model="changePasswordForm.oldPassword" type="password" placeholder="请输入旧密码" show-password />
         </el-form-item>
-        <el-form-item label="New Password" prop="newPassword">
-          <el-input v-model="changePasswordForm.newPassword" type="password" placeholder="Enter new password (min 6 chars)" show-password />
+        <el-form-item label="新密码" prop="newPassword">
+          <el-input v-model="changePasswordForm.newPassword" type="password" placeholder="请输入新密码（至少6个字符）" show-password />
         </el-form-item>
-        <el-form-item label="Confirm New Password" prop="confirmPassword">
-          <el-input v-model="changePasswordForm.confirmPassword" type="password" placeholder="Confirm new password" show-password />
+        <el-form-item label="确认新密码" prop="confirmPassword">
+          <el-input v-model="changePasswordForm.confirmPassword" type="password" placeholder="请再次输入新密码" show-password />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="changePasswordDialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="changePasswordLoading" @click="handleChangePassword">Reset Password</el-button>
+        <el-button @click="changePasswordDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="changePasswordLoading" @click="handleChangePassword">重置密码</el-button>
       </template>
     </el-dialog>
   </div>
@@ -169,7 +169,7 @@ const changePasswordForm = reactive({
 
 const validateConfirmPassword = (rule, value, callback) => {
   if (value !== registerForm.password) {
-    callback(new Error('Passwords do not match'))
+    callback(new Error('两次密码不一致'))
   } else {
     callback()
   }
@@ -177,34 +177,34 @@ const validateConfirmPassword = (rule, value, callback) => {
 
 const validateChangePasswordConfirm = (rule, value, callback) => {
   if (value !== changePasswordForm.newPassword) {
-    callback(new Error('Passwords do not match'))
+    callback(new Error('两次密码不一致'))
   } else {
     callback()
   }
 }
 
 const registerRules = {
-  username: [{ required: true, message: 'Username is required', trigger: 'blur' }],
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
   password: [
-    { required: true, message: 'Password is required', trigger: 'blur' },
-    { min: 6, message: 'Minimum 6 characters', trigger: 'blur' }
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, message: '密码至少6个字符', trigger: 'blur' }
   ],
   confirmPassword: [
-    { required: true, message: 'Please confirm your password', trigger: 'blur' },
+    { required: true, message: '请确认密码', trigger: 'blur' },
     { validator: validateConfirmPassword, trigger: 'blur' }
   ],
-  realName: [{ required: true, message: 'Real name is required', trigger: 'blur' }]
+  realName: [{ required: true, message: '请输入真实姓名', trigger: 'blur' }]
 }
 
 const changePasswordRules = {
-  username: [{ required: true, message: 'Username is required', trigger: 'blur' }],
-  oldPassword: [{ required: true, message: 'Old password is required', trigger: 'blur' }],
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  oldPassword: [{ required: true, message: '请输入旧密码', trigger: 'blur' }],
   newPassword: [
-    { required: true, message: 'New password is required', trigger: 'blur' },
-    { min: 6, message: 'Minimum 6 characters', trigger: 'blur' }
+    { required: true, message: '请输入新密码', trigger: 'blur' },
+    { min: 6, message: '密码至少6个字符', trigger: 'blur' }
   ],
   confirmPassword: [
-    { required: true, message: 'Please confirm your password', trigger: 'blur' },
+    { required: true, message: '请确认新密码', trigger: 'blur' },
     { validator: validateChangePasswordConfirm, trigger: 'blur' }
   ]
 }
@@ -226,14 +226,14 @@ const handleRegister = async () => {
       password: registerForm.password,
       realName: registerForm.realName
     })
-    ElMessage.success('Account created successfully!')
+    ElMessage.success('账户创建成功！')
     registerDialogVisible.value = false
     registerFormRef.value.resetFields()
   } catch (error) {
     if (error.response?.data?.message) {
       ElMessage.error(error.response.data.message)
     } else {
-      ElMessage.error('Registration failed')
+      ElMessage.error('注册失败')
     }
   } finally {
     registerLoading.value = false
@@ -249,14 +249,14 @@ const handleChangePassword = async () => {
       oldPassword: changePasswordForm.oldPassword,
       newPassword: changePasswordForm.newPassword
     })
-    ElMessage.success('Password changed successfully!')
+    ElMessage.success('密码修改成功！')
     changePasswordDialogVisible.value = false
     changePasswordFormRef.value.resetFields()
   } catch (error) {
     if (error.response?.data?.message) {
       ElMessage.error(error.response.data.message)
     } else {
-      ElMessage.error('Password change failed')
+      ElMessage.error('密码修改失败')
     }
   } finally {
     changePasswordLoading.value = false
@@ -269,8 +269,8 @@ const loginForm = reactive({
 })
 
 const loginRules = {
-  username: [{ required: true, message: 'Username is required', trigger: 'blur' }],
-  password: [{ required: true, message: 'Password is required', trigger: 'blur' }]
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
 const handleLogin = async () => {
@@ -288,13 +288,13 @@ const handleLogin = async () => {
       realName: data.realName,
       role: data.role
     })
-    ElMessage.success('Welcome back!')
+    ElMessage.success('欢迎回来！')
     router.push('/')
   } catch (error) {
     if (error.response?.data?.message) {
       ElMessage.error(error.response.data.message)
     } else {
-      ElMessage.error('Authentication failed')
+      ElMessage.error('认证失败')
     }
   } finally {
     loading.value = false
@@ -324,6 +324,12 @@ const handleLogin = async () => {
 .login-card {
   width: 100%;
   padding: 40px;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 24px 20px;
+  }
 }
 
 .login-header {
@@ -457,6 +463,13 @@ const handleLogin = async () => {
   -webkit-backdrop-filter: var(--glass-blur-lg);
 }
 
+@media (max-width: 460px) {
+  .glass-dialog :deep(.el-dialog) {
+    width: 92% !important;
+    margin: 0 auto;
+  }
+}
+
 .glass-dialog :deep(.el-dialog__header) {
   font-family: var(--font-display);
   font-weight: 600;
@@ -466,14 +479,32 @@ const handleLogin = async () => {
   border-bottom: 1px solid rgba(0, 0, 0, 0.04);
 }
 
+@media (max-width: 460px) {
+  .glass-dialog :deep(.el-dialog__header) {
+    padding: 20px 16px;
+  }
+}
+
 .glass-dialog :deep(.el-dialog__body) {
   padding: 28px;
+}
+
+@media (max-width: 460px) {
+  .glass-dialog :deep(.el-dialog__body) {
+    padding: 20px 16px;
+  }
 }
 
 .glass-dialog :deep(.el-dialog__footer) {
   padding: 20px 28px;
   border-top: 1px solid rgba(0, 0, 0, 0.04);
   background: transparent;
+}
+
+@media (max-width: 460px) {
+  .glass-dialog :deep(.el-dialog__footer) {
+    padding: 16px;
+  }
 }
 
 .glass-dialog :deep(.el-form-item__label) {

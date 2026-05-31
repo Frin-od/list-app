@@ -4,37 +4,38 @@
     <div class="page-header">
       <div class="page-header__title">
         <span class="serial-number">// DASHBOARD</span>
-        <h1>System <span class="gradient-text">Overview</span></h1>
+        <h1>作战<span class="gradient-text">指挥中心</span></h1>
       </div>
       <div class="page-header__badge badge">
         <span class="badge-dot"></span>
-        <span class="text-xs font-semibold">Live</span>
+        <span class="text-xs font-semibold">在线</span>
       </div>
     </div>
 
+    <!-- AI 高意向商机 -->
+    <TopOpportunities />
+
     <!-- Stats Grid -->
     <div class="stats-grid">
-      <!-- Stat Card 1 -->
       <div class="stat-card glass-card">
         <div class="stat-card__header">
           <div class="icon-box icon-box--sm" style="background: var(--pastel-blue);">
             <el-icon size="18" style="color: var(--theme-primary);"><User /></el-icon>
           </div>
-          <span class="stat-card__label">Total Customers</span>
+          <span class="stat-card__label">客户总数</span>
         </div>
         <div class="stat-value">{{ stats.customerCount || 0 }}</div>
         <div class="stat-card__footer">
-          <span class="badge badge--sm">All Time</span>
+          <span class="badge badge--sm">累计</span>
         </div>
       </div>
 
-      <!-- Stat Card 2 -->
       <div class="stat-card glass-card">
         <div class="stat-card__header">
           <div class="icon-box icon-box--sm" style="background: var(--pastel-mint);">
             <el-icon size="18" style="color: var(--lab-success);"><Plus /></el-icon>
           </div>
-          <span class="stat-card__label">New This Month</span>
+          <span class="stat-card__label">本月新增</span>
         </div>
         <div class="stat-value gradient-text">+{{ stats.thisMonthNew || 0 }}</div>
         <div class="stat-card__footer">
@@ -42,66 +43,109 @@
         </div>
       </div>
 
-      <!-- Stat Card 3 -->
       <div class="stat-card glass-card">
         <div class="stat-card__header">
           <div class="icon-box icon-box--sm" style="background: var(--pastel-peach);">
             <el-icon size="18" style="color: var(--lab-warning);"><CollectionTag /></el-icon>
           </div>
-          <span class="stat-card__label">Total Tags</span>
+          <span class="stat-card__label">标签总数</span>
         </div>
         <div class="stat-value">{{ stats.tagCount || 0 }}</div>
         <div class="stat-card__footer">
-          <span class="badge badge--sm">Classified</span>
+          <span class="badge badge--sm">已分类</span>
         </div>
       </div>
 
-      <!-- Stat Card 4 -->
       <div class="stat-card stat-card--highlight glass-card">
         <div class="stat-card__header">
           <div class="icon-box icon-box--sm" style="background: var(--pastel-lavender);">
             <el-icon size="18" style="color: #9333ea;"><Star /></el-icon>
           </div>
-          <span class="stat-card__label">VIP Customers</span>
+          <span class="stat-card__label">VIP 客户</span>
         </div>
         <div class="stat-value">{{ stats.vipCount || 0 }}</div>
         <div class="stat-card__footer">
-          <span class="badge badge--sm badge--warning">High Value</span>
+          <span class="badge badge--sm badge--warning">高价值</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-section">
+      <h2 class="section-title">数据分析</h2>
+      <div class="charts-grid">
+        <div class="chart-card glass-card">
+          <h3 class="chart-title">近30天新增客户趋势</h3>
+          <TrendChart :data="chartData.monthlyTrend || []" />
+        </div>
+        <div class="chart-card glass-card">
+          <h3 class="chart-title">客户标签分布</h3>
+          <PieChart :data="chartData.tagDistribution || []" />
         </div>
       </div>
     </div>
 
     <!-- Quick Actions -->
     <div class="actions-section">
-      <h2 class="section-title">Quick Actions</h2>
+      <h2 class="section-title">快捷操作</h2>
       <div class="actions-grid">
         <button class="action-btn glass-card" @click="$router.push('/customers')">
           <div class="action-btn__icon icon-box icon-box--lg" style="background: var(--pastel-blue);">
             <el-icon size="24" style="color: var(--theme-primary);"><Plus /></el-icon>
           </div>
-          <span class="action-btn__label">Add Customer</span>
+          <span class="action-btn__label">新增客户</span>
         </button>
         <button class="action-btn glass-card" @click="$router.push('/tags')">
           <div class="action-btn__icon icon-box icon-box--lg" style="background: var(--pastel-mint);">
             <el-icon size="24" style="color: var(--lab-success);"><Collection /></el-icon>
           </div>
-          <span class="action-btn__label">Manage Tags</span>
+          <span class="action-btn__label">标签管理</span>
         </button>
         <button class="action-btn glass-card" @click="$router.push('/graph')">
           <div class="action-btn__icon icon-box icon-box--lg" style="background: var(--pastel-peach);">
             <el-icon size="24" style="color: var(--lab-warning);"><Connection /></el-icon>
           </div>
-          <span class="action-btn__label">View Graph</span>
+          <span class="action-btn__label">查看图谱</span>
+        </button>
+        <button class="action-btn glass-card" @click="$router.push('/marketing')">
+          <div class="action-btn__icon icon-box icon-box--lg" style="background: var(--pastel-lavender);">
+            <el-icon size="24" style="color: #9333ea;"><Promotion /></el-icon>
+          </div>
+          <span class="action-btn__label">批量营销</span>
         </button>
       </div>
     </div>
+
+    <!-- Customer Detail Drawer -->
+    <el-drawer
+      v-model="drawerStore.drawerVisible"
+      size="80%"
+      :with-header="false"
+      class="customer-drawer"
+      @close="handleDrawerClose"
+    >
+      <div class="drawer-header">
+        <el-button size="small" @click="drawerStore.closeDrawer()" class="btn-default">
+          <el-icon><Close /></el-icon> 关闭
+        </el-button>
+      </div>
+      <CustomerDetail v-if="drawerStore.currentCustomerId" :customer-id="drawerStore.currentCustomerId" embedded />
+    </el-drawer>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { User, Plus, CollectionTag, Star, Collection, Connection } from '@element-plus/icons-vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { User, Plus, CollectionTag, Star, Collection, Connection, Promotion, Close } from '@element-plus/icons-vue'
 import request from '../api/request.js'
+import TrendChart from '../components/charts/TrendChart.vue'
+import PieChart from '../components/charts/PieChart.vue'
+import TopOpportunities from '../components/ai/TopOpportunities.vue'
+import CustomerDetail from './CustomerDetail.vue'
+import { useCustomerDrawerStore } from '@/store/customerDrawer'
+import { trackPageEnter, trackPageLeave } from '@/utils/behaviorTracker'
+
+const drawerStore = useCustomerDrawerStore()
 
 const stats = ref({
   customerCount: 0,
@@ -110,9 +154,14 @@ const stats = ref({
   vipCount: 0
 })
 
+const chartData = ref({
+  monthlyTrend: [],
+  tagDistribution: []
+})
+
 const currentMonth = computed(() => {
   const now = new Date()
-  return now.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+  return now.toLocaleDateString('zh-CN', { month: 'short', year: 'numeric' })
 })
 
 const fetchStats = async () => {
@@ -120,12 +169,37 @@ const fetchStats = async () => {
     const data = await request.get('/dashboard/stats')
     stats.value = data
   } catch (error) {
-    console.error('Failed to fetch stats:', error)
+    console.error('获取统计数据失败:', error)
   }
 }
 
+const fetchChartData = async () => {
+  try {
+    const data = await request.get('/dashboard/charts')
+    chartData.value = data
+  } catch (error) {
+    console.error('获取图表数据失败:', error)
+  }
+}
+
+const handleDrawerClose = () => {
+  trackPageLeave('customer_detail_drawer')
+}
+
+watch(() => drawerStore.drawerVisible, (visible) => {
+  if (visible) {
+    trackPageEnter('customer_detail_drawer')
+  }
+})
+
 onMounted(() => {
   fetchStats()
+  fetchChartData()
+  trackPageEnter('dashboard')
+})
+
+onUnmounted(() => {
+  trackPageLeave('dashboard')
 })
 </script>
 
@@ -210,6 +284,12 @@ onMounted(() => {
   line-height: 1;
 }
 
+@media (max-width: 480px) {
+  .stat-value {
+    font-size: 1.75rem;
+  }
+}
+
 .stat-card__footer {
   display: flex;
 }
@@ -229,6 +309,34 @@ onMounted(() => {
 /* Actions Section */
 .actions-section {
   margin-top: 32px;
+}
+
+/* Charts Section */
+.charts-section {
+  margin-top: 32px;
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 768px) {
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chart-card {
+  padding: 20px;
+}
+
+.chart-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gray-700);
+  margin: 0 0 16px 0;
 }
 
 .section-title {
@@ -282,5 +390,28 @@ onMounted(() => {
   font-size: 13px;
   font-weight: 600;
   color: var(--gray-700);
+}
+
+/* Drawer */
+.drawer-header {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--gray-100);
+}
+
+.btn-default {
+  background: var(--glass-bg-light);
+  border: 1px solid var(--gray-200);
+  color: var(--gray-700);
+}
+
+.btn-default:hover {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: var(--gray-300);
+}
+
+.customer-drawer :deep(.el-drawer__body) {
+  padding: 0;
 }
 </style>

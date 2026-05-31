@@ -116,17 +116,6 @@
           <el-icon><MagicStick /></el-icon>
           AI
         </el-button>
-
-        <!-- Mock 模式开关 -->
-        <div class="mock-toggle" style="margin-left: 16px; display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 12px; color: #909399;">{{ mockModeText }}</span>
-          <el-switch
-            v-model="mockEnabled"
-            @change="handleToggleMock"
-            size="small"
-            :loading="false"
-          />
-        </div>
       </div>
 
       <div v-if="aiAnalyzing" class="ai-analyzing-card">
@@ -153,7 +142,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { User, ChatDotRound, Document, Upload, MagicStick, Refresh, Loading, ArrowLeft } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
-import { getCustomerList, getCustomerTags, getAiMockStatus, toggleAiMock } from '../api/customer.js';
+import { getCustomerList, getCustomerTags } from '../api/customer.js';
 import { getTagList } from '../api/tag.js';
 import AiTagModal from '../components/ai/AiTagModal.vue';
 
@@ -170,8 +159,6 @@ const rejectLoading = ref(false);
 const aiSuggestion = ref(null);
 const aiAnalyzing = ref(false);
 const showAiModal = ref(false);
-const mockEnabled = ref(false);
-const mockModeText = computed(() => mockEnabled.value ? '模拟模式' : '真实API');
 const chatContent = computed(() => {
   return chatRecords.value.map(r => r.content).join('\n\n');
 });
@@ -192,7 +179,6 @@ onMounted(() => {
   window.addEventListener('resize', handleResize);
   fetchTags();
   fetchCustomers();
-  fetchMockStatus();
 });
 
 onUnmounted(() => {
@@ -230,29 +216,6 @@ const fetchTags = async () => {
     tagList.value = data;
   } catch (error) {
     console.error('获取标签列表失败:', error);
-  }
-};
-
-// 获取 Mock 模式状态
-const fetchMockStatus = async () => {
-  try {
-    const res = await getAiMockStatus();
-    mockEnabled.value = res.mockEnabled;
-  } catch (error) {
-    console.error('获取Mock模式状态失败:', error);
-  }
-};
-
-// 切换 Mock 模式
-const handleToggleMock = async (val) => {
-  try {
-    const res = await toggleAiMock(val);
-    mockEnabled.value = res.mockEnabled;
-    ElMessage.success(res.message || (val ? '已开启模拟模式' : '已切换到真实API'));
-  } catch (error) {
-    mockEnabled.value = !val;
-    console.error('切换Mock模式失败:', error);
-    ElMessage.error('切换失败');
   }
 };
 

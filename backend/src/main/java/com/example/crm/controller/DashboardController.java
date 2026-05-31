@@ -19,30 +19,35 @@ import com.example.crm.dao.TagMapper;
 import com.example.crm.dao.UserMapper;
 import com.example.crm.entity.Tag;
 import com.example.crm.entity.User;
+import com.example.crm.service.DashboardService;
+import com.example.crm.vo.DashboardVO;
 
 @RestController
 @RequestMapping("/api/v1/dashboard")
 public class DashboardController {
 
-    private static final Logger logger = LoggerFactory.getLogger(DashboardController.class);
+    private static final Logger log = LoggerFactory.getLogger(DashboardController.class);
 
     private final CustomerMapper customerMapper;
     private final UserMapper userMapper;
     private final TagMapper tagMapper;
+    private final DashboardService dashboardService;
 
     public DashboardController(CustomerMapper customerMapper,
                                UserMapper userMapper,
-                               TagMapper tagMapper) {
+                               TagMapper tagMapper,
+                               DashboardService dashboardService) {
         this.customerMapper = customerMapper;
         this.userMapper = userMapper;
         this.tagMapper = tagMapper;
+        this.dashboardService = dashboardService;
     }
 
     @GetMapping("/stats")
     public Result<Map<String, Object>> getStats() {
         Long currentUserId = getCurrentUserId();
         boolean isAdmin = UserContext.isAdmin();
-        logger.info("Dashboard stats requested: isAdmin={}, userId={}", isAdmin, currentUserId);
+        log.info("Dashboard stats requested: isAdmin={}, userId={}", isAdmin, currentUserId);
 
         Map<String, Object> stats = new HashMap<>();
 
@@ -66,8 +71,13 @@ public class DashboardController {
         long vipCount = customerMapper.countVipCustomers(filterUserId);
         stats.put("vipCount", vipCount);
 
-        logger.info("Dashboard stats: {}", stats);
+        log.info("Dashboard stats: {}", stats);
         return Result.success(stats);
+    }
+
+    @GetMapping("/charts")
+    public Result<DashboardVO> getDashboardCharts() {
+        return Result.success(dashboardService.getDashboardData());
     }
 
     private Long getCurrentUserId() {

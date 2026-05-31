@@ -23,7 +23,7 @@ public class AuthController {
     private final UserMapper userMapper;
     private final BCryptPasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
-    private static final Logger logger = LoggerFactory.getLogger(AuthController.class);
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     public AuthController(UserMapper userMapper, BCryptPasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
         this.userMapper = userMapper;
@@ -33,23 +33,23 @@ public class AuthController {
 
     @PostMapping("/login")
     public Result<Map<String, Object>> login(@RequestBody LoginRequest request) {
-        logger.debug("Login attempt - username: {}, password: {}", request.getUsername(), request.getPassword());
+        log.info("Login attempt - username: {}", request.getUsername());
 
         User user = userMapper.selectByUsername(request.getUsername());
 
         if (user == null) {
+            log.warn("Login failed - user not found: {}", request.getUsername());
             return Result.error(401, "用户不存在");
         }
 
         if (user.getStatus() != 1) {
+            log.warn("Login failed - account disabled: {}", request.getUsername());
             return Result.error(401, "账号已被禁用");
         }
 
-        logger.debug("User found - dbPassword: {}", user.getPassword());
         boolean matches = passwordEncoder.matches(request.getPassword(), user.getPassword());
-        logger.debug("Password match result: {}", matches);
-
         if (!matches) {
+            log.warn("Login failed - wrong password: {}", request.getUsername());
             return Result.error(401, "密码错误");
         }
 
@@ -67,7 +67,7 @@ public class AuthController {
 
     @PostMapping("/register")
     public Result<Void> register(@RequestBody RegisterRequest request) {
-        logger.debug("Register attempt - username: {}, realName: {}", request.getUsername(), request.getRealName());
+        log.debug("Register attempt - username: {}, realName: {}", request.getUsername(), request.getRealName());
 
         User existUser = userMapper.selectByUsername(request.getUsername());
         if (existUser != null) {
@@ -83,13 +83,13 @@ public class AuthController {
 
         userMapper.insert(user);
 
-        logger.info("User registered successfully - username: {}", request.getUsername());
+        log.info("User registered successfully - username: {}", request.getUsername());
         return Result.success(null);
     }
 
     @PostMapping("/change-password")
     public Result<Void> changePassword(@RequestBody ChangePasswordRequest request) {
-        logger.debug("Change password attempt - username: {}", request.getUsername());
+        log.debug("Change password attempt - username: {}", request.getUsername());
 
         User user = userMapper.selectByUsername(request.getUsername());
         if (user == null) {
@@ -107,7 +107,7 @@ public class AuthController {
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userMapper.updateById(user);
 
-        logger.info("Password changed successfully - username: {}", request.getUsername());
+        log.info("Password changed successfully - username: {}", request.getUsername());
         return Result.success(null);
     }
 

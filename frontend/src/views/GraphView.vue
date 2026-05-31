@@ -16,9 +16,6 @@
             </el-tag>
           </div>
           <div class="header-actions">
-            <el-button size="small" type="warning" @click="handleSeedMockData" :loading="seeding">
-              注入演示数据
-            </el-button>
             <el-button size="small" @click="loadTestData" :loading="loading">
               快速测试(硬编码)
             </el-button>
@@ -51,7 +48,6 @@
       <div v-if="showEmpty" class="empty-state">
         <el-empty :description="emptyReason">
           <el-button type="primary" @click="loadTestData">硬编码测试数据</el-button>
-          <el-button type="warning" style="margin-left:8px" @click="handleSeedMockData" :loading="seeding">注入演示数据</el-button>
         </el-empty>
       </div>
       <div v-else ref="chartRef" class="graph-chart"></div>
@@ -63,11 +59,10 @@
 import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
-import { getGraphAnalysis, seedGraphMockData } from '@/api/graph'
+import { getGraphAnalysis } from '@/api/graph'
 
 const chartRef = ref(null)
 const loading = ref(false)
-const seeding = ref(false)
 const showEmpty = ref(false)
 const emptyReason = ref('暂无关系数据')
 const legend = ref(null)
@@ -123,21 +118,6 @@ const fetchData = async () => {
     emptyReason.value = '接口调用失败：' + (error.message || '网络错误') + '，请检查后端服务'
   } finally {
     loading.value = false
-  }
-}
-
-const handleSeedMockData = async () => {
-  seeding.value = true
-  try {
-    const result = await seedGraphMockData()
-    console.log('Mock注入结果:', result)
-    ElMessage.success('演示数据注入成功，正在刷新图谱...')
-    await fetchData()
-  } catch (error) {
-    console.error('seedMockData error:', error)
-    ElMessage.error('注入失败: ' + (error.message || '未知错误'))
-  } finally {
-    seeding.value = false
   }
 }
 
@@ -405,6 +385,12 @@ onUnmounted(() => {
   height: 580px;
   border-radius: 4px;
   background-color: #fafafa;
+}
+
+@media (max-width: 768px) {
+  .graph-chart {
+    height: 400px;
+  }
 }
 
 .empty-state {

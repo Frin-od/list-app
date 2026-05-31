@@ -19,7 +19,7 @@ public class JwtUtil {
 
     private static final Logger logger = LoggerFactory.getLogger(JwtUtil.class);
 
-    @Value("${jwt.secret:this-is-a-secret-key-for-jwt-token-generation-must-be-at-least-256-bits}")
+    @Value("${jwt.secret:your-secret-key-here-must-be-at-least-256-bits}")
     private String secret;
 
     @Value("${jwt.expiration-time:86400000}")

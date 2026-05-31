@@ -17,9 +17,5 @@ public interface GraphRelationService {
      */
     Map<String, Object> analyzeGraph();
 
-    /**
-     * 生成图谱模拟数据（演示用）
-     * 创建 3 个高净值夜猫子客户 + 2 个比价低效客户
-     */
-    void seedMockData();
+
 }

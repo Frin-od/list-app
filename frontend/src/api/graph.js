@@ -14,7 +14,6 @@
  *     - edges：连线（含颜色、宽度、关系类型）
  *     - legend：图例说明
  *
- *   mock/seed 接口用于注入演示数据（开发/演示用）
  */
 
 // 引入共享的 request 实例
@@ -44,14 +43,3 @@ export const getGraphAnalysis = () => {
   return request.get('/graph/analyze')
 }
 
-/**
- * 向数据库中注入演示用数据
- * 创建 3 个夜猫子高潜客户 + 2 个低效客户
- *
- * HTTP 请求：POST /api/v1/graph/mock/seed
- *
- * @returns {Promise<string>} 注入结果消息
- */
-export const seedGraphMockData = () => {
-  return request.post('/graph/mock/seed')
-}

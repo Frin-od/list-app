@@ -6,10 +6,6 @@
  * 这个文件封装了所有客户管理相关的后端请求：
  *   获取列表、搜索、打标签、CRUD 操作
  *
- * 关于 Mock 模式：
- *   Mock 模式用于演示/测试。开启后，AI 打标功能不会真正调用 AI API，
- *   而是返回预设的模拟数据。toggleAiMock() 可以在前端动态切换。
- *
  * 参数传递方式说明：
  *   GET 请求的参数通过 { params: { key: value } } 放在 URL 后面
  *     → 最终变成 /api/v1/customer/search?keyword=张三
@@ -19,32 +15,6 @@
 
 // 引入共享的 request 实例
 import request from './request'
-
-// ============================================================
-//  Mock 模式配置
-// ============================================================
-
-/**
- * 获取 AI Mock 模式的当前开关状态
- *
- * @returns {Promise<Object>} { mockEnabled: true/false, provider: "...", model: "..." }
- */
-export const getAiMockStatus = () => {
-  return request.get('/mock/ai-status')
-}
-
-/**
- * 切换 AI Mock 模式的开关
- *
- * @param {boolean} enabled - true = 开模拟，false = 关模拟（使用真实 AI API）
- * @returns {Promise<Object>} 包含切换后的状态信息
- */
-export const toggleAiMock = (enabled) => {
-  // POST 请求，第二个参数 null 表示没有请求体
-  // { params: { enabled } } 把参数放在 URL 查询字符串中
-  //   → POST /api/v1/mock/ai-toggle?enabled=true
-  return request.post('/mock/ai-toggle', null, { params: { enabled } })
-}
 
 // ============================================================
 //  客户管理
@@ -140,4 +110,28 @@ export const deleteCustomer = (id) => {
  */
 export const getCustomerById = (id) => {
   return request.get(`/customer/${id}`)
+}
+
+/**
+ * 导入交易数据 Excel（匹配已有客户，更新成交金额/复购次数）
+ *
+ * @param {File} file - Excel 文件对象
+ * @returns {Promise<Object>} { total, successCount, errorCount, errors[] }
+ */
+export const importTransaction = (file) => {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request.post('/customer/import-excel', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+}
+
+/**
+ * 获取客户的行为轨迹列表
+ *
+ * @param {number} customerId - 客户 ID
+ * @returns {Promise<Array>} 行为轨迹记录数组
+ */
+export const getCustomerTracks = (customerId) => {
+  return request.get(`/customer/${customerId}/tracks`)
 }

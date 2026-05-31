@@ -36,6 +36,9 @@ public class AiSuggestionController {
             return Result.error(400, "customer_id 不能为空");
         }
 
+        // 同步标记旧 PENDING 建议，防止前端轮询拿到旧数据
+        aiSuggestionService.supersedePendingSuggestion(customerId);
+
         try {
             java.util.concurrent.CompletableFuture<Void> future = aiSuggestionService.suggestTagsForCustomer(customerId);
             try {
