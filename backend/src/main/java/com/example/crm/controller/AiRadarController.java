@@ -3,6 +3,8 @@ package com.example.crm.controller;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,19 +12,31 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.crm.common.Result;
+import com.example.crm.common.UserContext;
+import com.example.crm.dao.UserMapper;
+import com.example.crm.entity.User;
 import com.example.crm.service.AiAnalysisService;
 
 /**
  * AI 商机雷达接口
+ * <p>
+ * 所有列表类接口（dashboard-summary / top-opportunities）均按
+ * {@code filterUserId} 做数据隔离：管理员看全量，非管理员只看自己名下。
+ * 模式与 {@code DashboardController} 一致。
+ * </p>
  */
 @RestController
 @RequestMapping("/api/v1/ai/radar")
 public class AiRadarController {
 
-    private final AiAnalysisService aiAnalysisService;
+    private static final Logger log = LoggerFactory.getLogger(AiRadarController.class);
 
-    public AiRadarController(AiAnalysisService aiAnalysisService) {
+    private final AiAnalysisService aiAnalysisService;
+    private final UserMapper userMapper;
+
+    public AiRadarController(AiAnalysisService aiAnalysisService, UserMapper userMapper) {
         this.aiAnalysisService = aiAnalysisService;
+        this.userMapper = userMapper;
     }
 
     /**
@@ -39,8 +53,9 @@ public class AiRadarController {
      */
     @GetMapping("/dashboard-summary")
     public Result<List<Map<String, Object>>> getDashboardSummary() {
-        List<Map<String, Object>> result = aiAnalysisService.getDashboardSummary();
-        return Result.success(result);
+        Long filterUserId = resolveFilterUserId();
+        log.info("AI dashboard-summary requested: filterUserId={}", filterUserId);
+        return Result.success(aiAnalysisService.getDashboardSummary(filterUserId));
     }
 
     /**
@@ -48,8 +63,9 @@ public class AiRadarController {
      */
     @GetMapping("/top-opportunities")
     public Result<List<Map<String, Object>>> getTopOpportunities() {
-        List<Map<String, Object>> result = aiAnalysisService.getTopOpportunities();
-        return Result.success(result);
+        Long filterUserId = resolveFilterUserId();
+        log.info("AI top-opportunities requested: filterUserId={}", filterUserId);
+        return Result.success(aiAnalysisService.getTopOpportunities(filterUserId));
     }
 
     /**
@@ -59,5 +75,20 @@ public class AiRadarController {
     public Result<Map<String, Object>> getResult(@RequestParam Long customerId) {
         Map<String, Object> result = aiAnalysisService.getRadarResult(customerId);
         return Result.success(result);
+    }
+
+    /**
+     * 计算当前用户的过滤 ID：admin 看全量返回 null；其他用户返回自身 userId。
+     */
+    private Long resolveFilterUserId() {
+        if (UserContext.isAdmin()) {
+            return null;
+        }
+        String username = UserContext.getCurrentUsername().orElse(null);
+        if (username == null) {
+            return null;
+        }
+        User user = userMapper.selectByUsername(username);
+        return user != null ? user.getId() : null;
     }
 }

@@ -1,13 +1,5 @@
 <template>
   <div id="app-root">
-    <!-- Animated Mesh Background -->
-    <div class="mesh-bg">
-      <div class="blob blob-1"></div>
-      <div class="blob blob-2"></div>
-      <div class="blob blob-3"></div>
-      <div class="blob blob-4"></div>
-    </div>
-
     <!-- Main Content -->
     <router-view v-slot="{ Component }">
       <transition name="fade" mode="out-in">
@@ -21,14 +13,12 @@
 </script>
 
 <style>
-/* Google Fonts - Inter & JetBrains Mono */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
-
 /* Global styles are in assets/lab-variables.css */
 
 #app-root {
   min-height: 100vh;
   position: relative;
+  background-color: var(--scandi-bg);
 }
 
 /* Page transition */

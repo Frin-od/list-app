@@ -128,6 +128,7 @@ public class AiSuggestionServiceImpl extends ServiceImpl<AiSuggestionMapper, AiS
             logger.info("AI 打标完成，客户ID: {}，建议标签: {}", customerId, suggestion.getSuggestedTags());
         } catch (Exception e) {
             logger.error("AI 打标失败，客户ID: {}", customerId, e);
+            return CompletableFuture.failedFuture(e);
         }
 
         return CompletableFuture.completedFuture(null);

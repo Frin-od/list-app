@@ -77,7 +77,11 @@ public class DashboardController {
 
     @GetMapping("/charts")
     public Result<DashboardVO> getDashboardCharts() {
-        return Result.success(dashboardService.getDashboardData());
+        Long currentUserId = getCurrentUserId();
+        boolean isAdmin = UserContext.isAdmin();
+        Long filterUserId = (!isAdmin && currentUserId != null) ? currentUserId : null;
+        log.info("Dashboard charts requested: isAdmin={}, userId={}", isAdmin, currentUserId);
+        return Result.success(dashboardService.getDashboardData(filterUserId));
     }
 
     private Long getCurrentUserId() {

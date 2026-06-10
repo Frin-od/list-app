@@ -57,6 +57,11 @@ jwt:
   secret: your-secret-key-here-must-be-at-least-256-bits
   expiration: 86400000
 
+# 模拟微信支付回调（仅开发环境使用）
+# local / dev profile 保持 true；prod profile 强制覆盖为 false
+mock-pay:
+  enabled: true
+
 # 企业微信配置
 wechat-work:
   # 基础配置

@@ -6,9 +6,20 @@
         <span class="serial-number">// DASHBOARD</span>
         <h1>作战<span class="gradient-text">指挥中心</span></h1>
       </div>
-      <div class="page-header__badge badge">
-        <span class="badge-dot"></span>
-        <span class="text-xs font-semibold">在线</span>
+      <div class="page-header__actions">
+        <!-- 实时时钟：Scandi 风格圆角胶囊，与 .badge 视觉一致 -->
+        <div class="clock badge">
+          <el-icon class="clock__icon"><Clock /></el-icon>
+          <div class="clock__text">
+            <div class="clock__date">{{ currentDate }}</div>
+            <div class="clock__time">{{ currentTime }}</div>
+          </div>
+        </div>
+        <!-- "在线"徽章保持原位置 -->
+        <div class="page-header__badge badge">
+          <span class="badge-dot"></span>
+          <span class="text-xs font-semibold">在线</span>
+        </div>
       </div>
     </div>
 
@@ -136,7 +147,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { User, Plus, CollectionTag, Star, Collection, Connection, Promotion, Close } from '@element-plus/icons-vue'
+import { User, Plus, CollectionTag, Star, Collection, Connection, Promotion, Close, Clock } from '@element-plus/icons-vue'
 import request from '../api/request.js'
 import TrendChart from '../components/charts/TrendChart.vue'
 import PieChart from '../components/charts/PieChart.vue'
@@ -163,6 +174,19 @@ const currentMonth = computed(() => {
   const now = new Date()
   return now.toLocaleDateString('zh-CN', { month: 'short', year: 'numeric' })
 })
+
+// === 实时时钟 ===
+const currentDate = ref('')
+const currentTime = ref('')
+let clockTimer = null
+const pad2 = (n) => String(n).padStart(2, '0')
+const weekMap = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+
+const updateClock = () => {
+  const d = new Date()
+  currentDate.value = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${weekMap[d.getDay()]}`
+  currentTime.value = `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`
+}
 
 const fetchStats = async () => {
   try {
@@ -196,10 +220,16 @@ onMounted(() => {
   fetchStats()
   fetchChartData()
   trackPageEnter('dashboard')
+  updateClock()
+  clockTimer = setInterval(updateClock, 1000)
 })
 
 onUnmounted(() => {
   trackPageLeave('dashboard')
+  if (clockTimer) {
+    clearInterval(clockTimer)
+    clockTimer = null
+  }
 })
 </script>
 
@@ -229,6 +259,45 @@ onUnmounted(() => {
   font-weight: 800;
   letter-spacing: -0.025em;
   color: var(--color-dark);
+}
+
+.page-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Clock — 复用 .badge 风格，遵循 Scandi 设计语言 */
+.clock {
+  padding: 6px 14px;
+  font-weight: 500;
+  color: var(--scandi-text-secondary);
+}
+
+.clock__icon {
+  color: var(--scandi-wood);
+  font-size: 14px;
+}
+
+.clock__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.clock__date {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--scandi-text-muted);
+  letter-spacing: 0.02em;
+}
+
+.clock__time {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--scandi-text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Stats Grid */

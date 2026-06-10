@@ -22,6 +22,12 @@ public class FollowTask extends BaseEntity {
 
     private String status;
 
+    /** 优先级 HIGH/MEDIUM/LOW 来自 SopStepVO.priority */
+    private String priority;
+
+    /** 建议任务隐藏态: 0=主任务 1=被合并隐藏 */
+    private Integer hidden;
+
     private Long sopTemplateId;
 
     @TableField(exist = false)
@@ -35,6 +41,13 @@ public class FollowTask extends BaseEntity {
 
     @TableField(exist = false)
     private Integer customerIntimacyScore;
+
+    /**
+     * 从 taskType 解析出的 actionType（MESSAGE/CALL/MEETING/MILESTONE）— 仅在 join 查询时填充
+     * 不存数据库。前端用它判断该显示"生成消息"还是"标记完成（电话/会议/里程碑）"按钮
+     */
+    @TableField(exist = false)
+    private String actionType;
 
     @Override
     public Long getId() {
@@ -78,6 +91,22 @@ public class FollowTask extends BaseEntity {
         this.status = status;
     }
 
+    public String getPriority() {
+        return priority;
+    }
+
+    public void setPriority(String priority) {
+        this.priority = priority;
+    }
+
+    public Integer getHidden() {
+        return hidden;
+    }
+
+    public void setHidden(Integer hidden) {
+        this.hidden = hidden;
+    }
+
     public Long getSopTemplateId() {
         return sopTemplateId;
     }
@@ -116,5 +145,13 @@ public class FollowTask extends BaseEntity {
 
     public void setCustomerIntimacyScore(Integer customerIntimacyScore) {
         this.customerIntimacyScore = customerIntimacyScore;
+    }
+
+    public String getActionType() {
+        return actionType;
+    }
+
+    public void setActionType(String actionType) {
+        this.actionType = actionType;
     }
 }

@@ -35,11 +35,16 @@ public class UserContext {
     }
 
     /**
-     * 从 JWT role claim 判断是否为管理员（而非硬编码 username）
+     * 从 JWT role claim 判断是否为管理员。
+     * <p>
+     * 仅以角色为准（role == "admin"），不再叠加 username 匹配。
+     * 原因：username 是登录凭证，不应参与权限判断；
+     * 业务上"管理员"是一个角色概念，与"叫什么名字"无关。
+     * </p>
      */
     public static boolean isAdmin() {
         return getCurrentUserRole()
-                .map(role -> ROLE_ADMIN.equals(role) || SUPER_ADMIN_USERNAME.equals(role))
+                .map(ROLE_ADMIN::equals)
                 .orElse(false);
     }
 

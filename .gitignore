@@ -32,6 +32,12 @@ dist-ssr
 backend/target/
 backend/.mvn/
 
+# JVM 崩溃日志（HotSpot Error Log + Replay Log）
+hs_err_pid*.log
+replay_pid*.log
+backend/hs_err_pid*.log
+backend/replay_pid*.log
+
 # Local configuration
 application-local.yml
 backend/src/main/resources/application-local.yml

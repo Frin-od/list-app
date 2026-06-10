@@ -21,6 +21,28 @@
           <el-button type="primary" size="small" @click="handleImportTransaction" :loading="importing">
             <el-icon><Upload /></el-icon> 导入交易数据
           </el-button>
+
+          <!-- SOP 运营建议 -->
+          <el-button
+            type="warning"
+            size="small"
+            style="margin-left: 8px;"
+            @click="sopDialogVisible = true"
+          >
+            <el-icon><Connection /></el-icon> SOP 建议
+          </el-button>
+
+          <!-- 模拟支付：仅开发环境可见（import.meta.env.DEV=true 表示 vite dev 模式） -->
+          <el-button
+            v-if="isDev"
+            type="success"
+            size="small"
+            style="margin-left: 8px;"
+            @click="handleMockPay"
+            :loading="mockPaying"
+          >
+            <el-icon><Money /></el-icon> 模拟支付
+          </el-button>
         </div>
       </div>
 
@@ -132,19 +154,26 @@
         <el-button type="primary" @click="submitImport" :loading="importing">确认导入</el-button>
       </template>
     </el-dialog>
+
+    <!-- SOP 运营建议弹窗 -->
+    <CustomerSopModal v-model="sopDialogVisible" :customer-id="customerId" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { ArrowLeft, Upload } from '@element-plus/icons-vue'
-import { getCustomerById, importTransaction, getCustomerTracks } from '@/api/customer'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { ArrowLeft, Upload, Money, Connection } from '@element-plus/icons-vue'
+import { getCustomerById, importTransaction, getCustomerTracks, mockPayCallback } from '@/api/customer'
 import BehaviorTimeline from '@/components/customer/BehaviorTimeline.vue'
 import CustomerInsightPanel from '@/components/ai/CustomerInsightPanel.vue'
+import CustomerSopModal from '@/components/customer/CustomerSopModal.vue'
 import AiScriptAssistant from '@/components/ai/AiScriptAssistant.vue'
 import OpportunityRadarPanel from '@/components/ai/OpportunityRadarPanel.vue'
+
+// Vite 内建环境变量：true 表示 npm run dev 模式，false 表示 vite build 后的产物
+const isDev = import.meta.env.DEV
 
 const props = defineProps({
   customerId: {
@@ -162,6 +191,16 @@ const router = useRouter()
 
 const customerId = computed(() => props.embedded ? Number(props.customerId) : Number(route.params.id))
 const customer = ref(null)
+
+// 监听 customerId 变化：在嵌入式 drawer 模式下，
+// 同一组件实例会被复用，必须重新拉数据
+watch(customerId, (newId, oldId) => {
+  if (newId && newId !== oldId) {
+    activeTab.value = 'info'
+    fetchCustomer()
+    fetchTracks()
+  }
+})
 const loading = ref(true)
 const activeTab = ref('info')
 
@@ -173,7 +212,13 @@ const tracksLoading = ref(false)
 const importDialogVisible = ref(false)
 const importing = ref(false)
 const selectedFile = ref(null)
+
+// SOP
+const sopDialogVisible = ref(false)
 const uploadRef = ref(null)
+
+// Mock Pay（仅开发环境可见）
+const mockPaying = ref(false)
 
 const genderLabel = computed(() => {
   const g = customer.value?.gender
@@ -255,6 +300,54 @@ const submitImport = async () => {
 
 const goBack = () => {
   router.push('/customers')
+}
+
+/**
+ * 模拟支付回调（仅开发环境）
+ * 弹窗输入金额后，调用 /api/v1/mock-pay/notify，
+ * 成功后刷新客户详情与行为轨迹。
+ */
+const handleMockPay = async () => {
+  if (!customer.value?.wechatId) {
+    ElMessage.warning('该客户未关联微信 OpenID，无法模拟支付')
+    return
+  }
+
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '请输入模拟支付金额（单位：元）',
+      '模拟支付回调',
+      {
+        confirmButtonText: '确认支付',
+        cancelButtonText: '取消',
+        inputPattern: /^(0|[1-9]\d*)(\.\d{1,2})?$/,
+        inputErrorMessage: '请输入合法的正数金额（最多两位小数）',
+        inputPlaceholder: '例如：199.99'
+      }
+    )
+
+    const amountYuan = parseFloat(value)
+    if (Number.isNaN(amountYuan) || amountYuan <= 0) {
+      ElMessage.error('金额无效')
+      return
+    }
+
+    mockPaying.value = true
+    const message = await mockPayCallback({
+      openid: customer.value.wechatId,
+      totalFee: Math.round(amountYuan * 100),  // 元 → 分
+      outTradeNo: 'MOCK' + Date.now()
+    })
+    ElMessage.success(typeof message === 'string' ? message : '模拟支付成功')
+    await fetchCustomer()
+    await fetchTracks()
+  } catch (e) {
+    // ElMessageBox 取消时返回 'cancel' / 'close'，不视为错误
+    if (e === 'cancel' || e === 'close') return
+    ElMessage.error('模拟支付失败: ' + (e?.message || '未知错误'))
+  } finally {
+    mockPaying.value = false
+  }
 }
 
 onMounted(() => {

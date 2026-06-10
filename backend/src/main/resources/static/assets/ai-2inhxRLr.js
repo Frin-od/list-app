@@ -1,0 +1,1 @@
+import{r as s}from"./request-CJujb5lu.js";const e=t=>s.post("/ai/suggestion/confirm",t),i=t=>s.post("/ai/script/generate",t),n=t=>s.post("/ai/script/polish",t),o=t=>s.get("/ai/insight/nba",{params:{customerId:t}});export{i as a,e as c,o as g,n as p};

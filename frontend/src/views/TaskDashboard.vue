@@ -141,8 +141,25 @@
       </div>
       <template #footer>
         <el-button @click="detailVisible = false">关闭</el-button>
+        <!-- MESSAGE 任务：显示"生成消息"按钮 -->
         <el-button
-          v-if="detailTask && (detailTask.status === 'PENDING' || detailTask.status === 'OVERDUE')"
+          v-if="detailTask && detailTask.status === 'PENDING' && detailTaskActionType === 'MESSAGE'"
+          type="success"
+          @click="handleOpenSendDialog(detailTask)"
+        >
+          生成消息
+        </el-button>
+        <!-- 非 MESSAGE 任务：显示"标记完成（XXX）"按钮 -->
+        <el-button
+          v-if="detailTask && detailTask.status === 'PENDING' && detailTaskActionType && detailTaskActionType !== 'MESSAGE'"
+          type="primary"
+          @click="handleOpenActionDialog(detailTask)"
+        >
+          标记完成（{{ detailTaskActionTypeLabel }}）
+        </el-button>
+        <!-- 兜底 -->
+        <el-button
+          v-if="detailTask && (detailTask.status === 'PENDING' || detailTask.status === 'OVERDUE') && !detailTaskActionType"
           type="primary"
           @click="handleMarkDone(detailTask); detailVisible = false"
         >
@@ -150,6 +167,14 @@
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- SOP 节点执行弹窗（同时处理 MESSAGE 与 非 MESSAGE） -->
+    <SopMessageDialog
+      :visible="sopDialogVisible"
+      :preview="sopPreview"
+      @sent="handleSopSent"
+      @cancel="sopDialogVisible = false"
+    />
   </div>
 </template>
 
@@ -157,7 +182,8 @@
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
-import { generateTasks, getTaskList, getTaskDetail, markTaskDone } from '@/api/task'
+import { generateTasks, getTaskList, getTaskDetail, markTaskDone, getSopPreview } from '@/api/task'
+import SopMessageDialog from '@/components/sop/SopMessageDialog.vue'
 
 const loading = ref(false)
 const generating = ref(false)
@@ -166,7 +192,13 @@ const taskList = ref([])
 const generatedCount = ref(null)
 const detailVisible = ref(false)
 const detailTask = ref(null)
+const detailTaskActionType = ref(null)        // 当前详情任务的 actionType (用于决定按钮)
+const detailTaskActionTypeLabel = ref('')     // 当前详情任务的 actionType 中文标签
 const tableRef = ref(null)
+
+// SOP 节点执行弹窗
+const sopDialogVisible = ref(false)
+const sopPreview = ref(null)
 
 const statusCounts = computed(() => {
   const counts = { PENDING: 0, OVERDUE: 0, DONE: 0 }
@@ -223,6 +255,9 @@ const handleMarkDone = async (row) => {
 }
 
 const handleRowClick = async (row) => {
+  // 重置 actionType 状态（避免上一条任务的缓存）
+  detailTaskActionType.value = null
+  detailTaskActionTypeLabel.value = ''
   try {
     detailTask.value = await getTaskDetail(row.id)
     detailVisible.value = true
@@ -230,16 +265,87 @@ const handleRowClick = async (row) => {
     detailTask.value = row
     detailVisible.value = true
   }
+  // 异步拉取 preview 拿 actionType（决定按钮显示）
+  if (detailTask.value && detailTask.value.status === 'PENDING') {
+    try {
+      const preview = await getSopPreview(row.id)
+      detailTaskActionType.value = preview.actionType
+      detailTaskActionTypeLabel.value = preview.actionTypeLabel || preview.actionType
+    } catch (error) {
+      // preview 拉取失败 → 按钮不显示（兜底）
+    }
+  }
+}
+
+const handleOpenSendDialog = async (task) => {
+  // 关闭详情弹窗后再开 SOP 弹窗（避免 dialog 嵌套）
+  detailVisible.value = false
+  try {
+    const preview = await getSopPreview(task.id)
+    sopPreview.value = preview
+    sopDialogVisible.value = true
+  } catch (error) {
+    const msg = error?.message || '未知错误'
+    ElMessage.error('获取 SOP 预览失败: ' + msg)
+  }
+}
+
+const handleOpenActionDialog = async (task) => {
+  // 非 MESSAGE 任务：弹同样的 SopMessageDialog（但走非消息分支）
+  detailVisible.value = false
+  try {
+    const preview = await getSopPreview(task.id)
+    sopPreview.value = preview
+    sopDialogVisible.value = true
+  } catch (error) {
+    const msg = error?.message || '未知错误'
+    ElMessage.error('获取 SOP 预览失败: ' + msg)
+  }
+}
+
+const handleSopSent = async (exec) => {
+  sopDialogVisible.value = false
+  sopPreview.value = null
+  // 清空 actionType 状态，避免下次进详情还残留
+  detailTaskActionType.value = null
+  detailTaskActionTypeLabel.value = ''
+  await fetchTasks()
+  // 引导下一步：让用户去核验
+  if (exec.wecomMsgid) {
+    ElMessage({
+      type: 'success',
+      message: `已记录 SOP 执行 (msgid: ${exec.wecomMsgid})，稍后可在已完成 tab 核验`,
+      duration: 5000
+    })
+  } else {
+    ElMessage.success('已标记完成')
+  }
 }
 
 const taskTypeLabel = (type) => {
-  const map = { FIRST_CONTACT: '首次联系', INTERVAL: '定期跟进', LOW_INTIMACY: '低亲密度' }
-  return map[type] || type || '-'
+  if (!type) return '-'
+  // 新格式: SOP_STAGE:步骤标题 (如 "ENGAGED:发送首条关怀消息")，去掉阶段前缀
+  const colonIdx = type.indexOf(':')
+  if (colonIdx > 0 && colonIdx < type.length - 1) {
+    return type.substring(colonIdx + 1)
+  }
+  // 兼容老格式
+  const legacy = { FIRST_CONTACT: '首次联系', INTERVAL: '定期跟进', LOW_INTIMACY: '低亲密度' }
+  return legacy[type] || type
 }
 
 const taskTypeTag = (type) => {
-  const map = { FIRST_CONTACT: 'primary', INTERVAL: 'warning', LOW_INTIMACY: 'danger' }
-  return map[type] || 'info'
+  if (!type) return 'info'
+  // 按阶段前缀动态着色
+  if (type.startsWith('VIP')) return 'danger'
+  if (type.startsWith('LOYAL_CUSTOMER')) return 'warning'
+  if (type.startsWith('DORMANT')) return 'info'
+  if (type.startsWith('PROSPECT')) return 'primary'
+  if (type.startsWith('ENGAGED')) return 'success'
+  if (type.startsWith('NEW_CUSTOMER')) return 'primary'
+  // 兼容老格式
+  const legacy = { FIRST_CONTACT: 'primary', INTERVAL: 'warning', LOW_INTIMACY: 'danger' }
+  return legacy[type] || 'info'
 }
 
 const statusLabel = (status) => {

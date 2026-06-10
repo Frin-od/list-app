@@ -135,3 +135,20 @@ export const importTransaction = (file) => {
 export const getCustomerTracks = (customerId) => {
   return request.get(`/customer/${customerId}/tracks`)
 }
+
+/**
+ * 模拟微信支付回调（仅开发环境）
+ * <p>
+ * 该接口会更新客户的累计成交金额、复购次数、最后成交时间，
+ * 并触发 AI 洞察更新。由后端 mock-pay.enabled 配置开关控制。
+ * </p>
+ *
+ * @param {Object} payload - 回调报文
+ * @param {string} payload.openid - 客户微信 OpenID
+ * @param {number} payload.totalFee - 支付金额（单位：分）
+ * @param {string} payload.outTradeNo - 商户订单号
+ * @returns {Promise<string>} 后端返回的 message
+ */
+export const mockPayCallback = (payload) => {
+  return request.post('/mock-pay/notify', payload)
+}

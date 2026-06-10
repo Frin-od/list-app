@@ -19,9 +19,13 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.alibaba.excel.EasyExcel;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.example.crm.common.Result;
 import com.example.crm.common.UserContext;
 import com.example.crm.dao.UserMapper;
+import com.example.crm.dto.CustomerExportDTO;
 import com.example.crm.entity.Customer;
 import com.example.crm.entity.CustomerTrack;
 import com.example.crm.entity.User;
@@ -33,6 +37,8 @@ import com.example.crm.service.SopExecutionService;
 @RestController
 @RequestMapping("/api/v1/customer")
 public class CustomerController {
+
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
 
     private final CustomerService customerService;
     private final CustomerTrackService trackService;
@@ -141,6 +147,12 @@ public class CustomerController {
     }
 
     // ===== SOP 自动化 (The Doer) =====
+    //
+    // 状态：2026-06-03 决定，前端 SOP 入口（按钮 + 弹窗）暂时下线。
+    // 本接口及 SopExecutionService.executeCouponDispatch(...) 保持可用，
+    // 如未来需要重新启用，只需在前端 CustomerList.vue 的 customer-actions
+    // 区域恢复按钮并 import { executeSopCoupon } from '../api/sop.js' 即可，
+    // 无需重启后端或重新部署服务。
 
     @PostMapping("/sop/coupon")
     public Result<Map<String, Object>> executeSopCoupon(@RequestParam Long customerId) {
@@ -167,15 +179,44 @@ public class CustomerController {
 
     // ===== Excel 导出 =====
 
+    /**
+     * 导出客户数据为 Excel
+     *
+     * @param keyword 可选 — 若传入则按 search 逻辑过滤；否则导出当前用户可见的全部客户
+     *                （管理员看全量，普通用户看自己 createBy 的）
+     */
     @GetMapping("/export")
-    public void exportExcel(HttpServletResponse response) throws Exception {
+    public void exportExcel(@RequestParam(required = false) String keyword,
+                            HttpServletResponse response) throws java.io.IOException {
+        // 1. 先把 header 写好（在 OutputStream 写入之前）
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setCharacterEncoding("utf-8");
         String fileName = java.net.URLEncoder.encode("客户数据", "UTF-8").replaceAll("\\+", "%20");
         response.setHeader("Content-Disposition", "attachment;filename=" + fileName + ".xlsx");
 
-        List<Customer> customers = customerService.getCustomers();
-        EasyExcel.write(response.getOutputStream(), Customer.class).sheet("客户数据").doWrite(customers);
+        // 2. 拉数据（保留数据隔离：admin 看全量，普通用户仅自己）
+        List<Customer> customers = (keyword != null && !keyword.trim().isEmpty())
+                ? customerService.searchCustomers(keyword.trim())
+                : customerService.getCustomers();
+
+        // 3. 转 DTO（@ExcelProperty 注解让表头是中文而不是 Java 字段名）
+        List<CustomerExportDTO> rows = new java.util.ArrayList<>(customers.size());
+        for (Customer c : customers) {
+            rows.add(CustomerExportDTO.from(c));
+        }
+
+        // 4. 写入流（一次写完；如未来表 >1万行可改为分批 ExcelWriter.write）
+        try {
+            EasyExcel.write(response.getOutputStream(), CustomerExportDTO.class)
+                    .sheet("客户数据")
+                    .doWrite(rows);
+            log.info("Excel export: operatorId={}, count={}, keyword={}",
+                    getCurrentUserId(), rows.size(), keyword);
+        } catch (java.io.IOException e) {
+            // OutputStream 已部分写入，无法 reset；只能重新打日志并放弃
+            log.error("Excel 导出写入失败", e);
+            throw e;
+        }
     }
 
     private Long getCurrentUserId() {

@@ -17,3 +17,7 @@ logging:
     com.example.crm: info
   file:
     name: /var/log/crm/app.log
+
+# 生产环境强制关闭模拟微信支付回调入口
+mock-pay:
+  enabled: false

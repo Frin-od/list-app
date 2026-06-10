@@ -169,15 +169,19 @@ public class AiAnalysisService {
     /**
      * 首页仪表盘摘要：高意向客户聚合（closing_probability >= 80，降序，前10条）
      * 返回字段包含客户姓名、签单概率、AI核心建议、推荐产品、个性化提醒
+     *
+     * @param filterUserId 非空 = 仅看该用户 (按 create_by 过滤)；null = 看全量
      */
-    public List<Map<String, Object>> getDashboardSummary() {
-        List<Customer> customers = customerMapper.selectList(
-                new QueryWrapper<Customer>()
-                        .eq("deleted", 0)
-                        .ge("closing_probability", 80)
-                        .orderByDesc("closing_probability")
-                        .last("LIMIT 10")
-        );
+    public List<Map<String, Object>> getDashboardSummary(Long filterUserId) {
+        QueryWrapper<Customer> qw = new QueryWrapper<Customer>()
+                .eq("deleted", 0)
+                .ge("closing_probability", 80)
+                .orderByDesc("closing_probability")
+                .last("LIMIT 10");
+        if (filterUserId != null) {
+            qw.eq("create_by", filterUserId);
+        }
+        List<Customer> customers = customerMapper.selectList(qw);
 
         List<Map<String, Object>> result = new java.util.ArrayList<>();
         for (Customer c : customers) {
@@ -195,15 +199,19 @@ public class AiAnalysisService {
 
     /**
      * 获取高意向客户列表（closing_probability >= 80，降序，前10条）
+     *
+     * @param filterUserId 非空 = 仅看该用户 (按 create_by 过滤)；null = 看全量
      */
-    public List<Map<String, Object>> getTopOpportunities() {
-        List<Customer> customers = customerMapper.selectList(
-                new QueryWrapper<Customer>()
-                        .eq("deleted", 0)
-                        .ge("closing_probability", 80)
-                        .orderByDesc("closing_probability")
-                        .last("LIMIT 10")
-        );
+    public List<Map<String, Object>> getTopOpportunities(Long filterUserId) {
+        QueryWrapper<Customer> qw = new QueryWrapper<Customer>()
+                .eq("deleted", 0)
+                .ge("closing_probability", 80)
+                .orderByDesc("closing_probability")
+                .last("LIMIT 10");
+        if (filterUserId != null) {
+            qw.eq("create_by", filterUserId);
+        }
+        List<Customer> customers = customerMapper.selectList(qw);
 
         List<Map<String, Object>> result = new java.util.ArrayList<>();
         for (Customer c : customers) {
